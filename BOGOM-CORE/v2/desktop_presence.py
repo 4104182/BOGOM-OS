@@ -105,19 +105,20 @@ class DesktopSession:
         self.particles.observe(screens,now,self.dialogue.paused)
         self.dialogue.now=now
         before=self.motor.frames
-        self.motor.read(request.get("motor"))
+        if not self.dialogue.preview:
+            self.motor.read(request.get("motor"))
         if self.intelligence:
             packet=request.get("motor") if self.motor.frames>before else None
             self.intelligence.observe(sequence,now,self.dialogue.form,self.motor,self.particles,
-                                      packet,self.dialogue.paused)
+                                      packet,self.dialogue.paused or self.dialogue.preview)
         turn=request.get("turn")
-        old=(self.dialogue.form,self.dialogue.cloud)
+        old=(self.dialogue.form,self.dialogue.cloud,self.dialogue.preview)
         reply = self.dialogue.handle(turn)
         d=self.dialogue
-        if self.intelligence and (old!=(d.form,d.cloud) or self.motor.enabled!=self.intelligence.enabled or d.paused):
+        if self.intelligence and (old!=(d.form,d.cloud,d.preview) or self.motor.enabled!=self.intelligence.enabled or d.paused):
             self.intelligence.clear()
             self.intelligence.flush()
-        if old!=(d.form,d.cloud):
+        if old!=(d.form,d.cloud,d.preview):
             self.particles.morph()
             joints=None
             if d.form in ("wolf","bird","spider","octopus"):
@@ -125,9 +126,9 @@ class DesktopSession:
                 if isinstance(presets,dict):
                     joints=presets.get(d.form)
                     if joints:d.cloud={"wolf":-1,"bird":-2,"spider":-3,"octopus":-4}[d.form]
-            elif d.form=="generated" and turn:
-                joints=turn.get("joints")
-            self.motor.attach(d.cloud,d.behavior,joints)
+            elif d.form=="generated":
+                joints=d.joints
+            self.motor.attach(d.cloud,d.behavior,None if d.preview else joints)
             if self.motor.body:
                 d.roles=[row[1] for row in joints]
                 if reply and reply.get("answer") and self.motor.enabled:
@@ -135,6 +136,7 @@ class DesktopSession:
         if d.paused or not screens:self.motor.flush()
         scene = self.dialogue.scene(self.appearance.update(now))
         if d.form in ("spider","octopus"):scene["form"]="generated"
+        scene["preview"]=d.preview
         scene["motor"]=self.motor.plan()
         scene["body"]=self.particles.state(now)
         scene["revision"]=self.particles.revision

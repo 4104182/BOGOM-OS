@@ -24,11 +24,16 @@ def solid(kind):
             faces.extend(((low,i,j),(low+1,top+j,top+i)))
     def circle(n,h,r):
         ring([(cos(2*pi*i/n)*r,h,sin(2*pi*i/n)*r) for i in range(n)])
-    if kind.startswith('profile/'):
+    if kind.startswith(('profile/','open/')):
         values=list(map(int,kind.split('/')[1:]))
         if not 2<=len(values)<=32 or not all(1<=x<=100 for x in values):
             raise ValueError('Неверный профиль')
         for j,r in enumerate(values):circle(32,2*j/(len(values)-1)-1,r/max(values))
+        if kind.startswith('open/'):
+            # Продолжаем поверхность от края внутрь, сохраняя открытое горло.
+            for j in range(len(values)-1,-1,-1):
+                t=j/(len(values)-1)
+                circle(32,2*t-1+.05*(1-t),max(.01,values[j]/max(values)-.075))
         caps(32)
     elif kind=='box':
         for y in (-1,1):ring([(-1,y,-1),(1,y,-1),(1,y,1),(-1,y,1)])

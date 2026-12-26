@@ -2,6 +2,11 @@
 
 ## main · Unreleased / В разработке
 
+- Added 12-second desktop previews, persistent forms for the current session, shape editing and undo. Text3D supports three robot assemblies and vessels described by their widths.
+- В оболочке появились показ на 12 секунд, смена тела на время сеанса, правки и отмена. Text3D собирает три роботизированные формы и сосуды по описанию ширины.
+- Updated the bilingual guides and interactive demo with the Spectrum wordmark, motion loop, manual rotation and reduced-motion support.
+- Обе версии руководства и интерактивная страница получили оформление «Спектр». Сохранены ручное вращение и режим без автоматического движения.
+
 - Added process architecture detection, a universal macOS library, per-joint feedback for virtual bodies and arithmetic expressions in Russian desktop commands.
 - Добавлены определение архитектуры процесса, универсальная библиотека macOS, обратная связь по суставам виртуальных тел и вычисление выражений в русских командах.
 

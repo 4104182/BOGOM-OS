@@ -53,16 +53,16 @@ function draw(){
   const lines=[1,2].map(k=>series.map(sample=>Math.hypot(...sample[k][joint].map((x,i)=>x-sample[0][joint][i]))/10000));
   const high=Math.max(.0001,...lines.flat()), index=Number($('#scrub').value);
   const x=i=>100+(w-122)*i/40, y=v=>h-54-(h-90)*v/high;
-  ctx.font='20px monospace';ctx.lineWidth=2;
+  ctx.font='20px "JetBrains Mono", monospace';ctx.lineWidth=2;
   for(let i=0;i<=4;i++){
     const v=i*high/4;
-    ctx.fillStyle='#b7bfba';ctx.fillText(v.toFixed(4),4,y(v)+6);
+    ctx.fillStyle='#ABBFDA';ctx.fillText(v.toFixed(4),4,y(v)+6);
     ctx.fillText((i/2).toFixed(1),x(i*10)-18,h-15);
     ctx.fillStyle='#222c41';ctx.fillRect(100,y(v),w-122,2);
   }
-  ctx.fillStyle='#a9b8cb';ctx.fillRect(x(index),20,2,h-66);
+  ctx.fillStyle='#ABBFDA';ctx.fillRect(x(index),20,2,h-66);
   lines.forEach((points,k)=>{
-    ctx.strokeStyle=k?'#66daff':'#ffb48e';ctx.lineWidth=3;ctx.beginPath();
+    ctx.strokeStyle=k?'#36D9FF':'#BF8CFF';ctx.lineWidth=3;ctx.beginPath();
     points.forEach((v,i)=>ctx.lineTo(x(i),y(v)));ctx.stroke();
     ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.arc(x(index),y(points[index]),7,0,Math.PI*2);ctx.fill();
   });

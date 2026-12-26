@@ -4,14 +4,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BOGOM OS — One core. Many bodies.</title>
 <meta name="description" content="Explore virtual bodies from BOGOM OS, an open local runtime for body adaptation and learning.">
-<meta property="og:image" content="https://bogomspb.github.io/BOGOM-OS/assets/cover.png">
-<link rel="icon" href="assets/core.png">
-<link rel="stylesheet" href="style.css?v=6">
-<script defer src="studio.js?v=7"></script>
-<header><a class="brand" href="#top">BOGOM OS</a>
+<meta property="og:image" content="https://bogomspb.github.io/BOGOM-OS/assets/social.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="BOGOM OS — One core. Many bodies.">
+<meta property="og:title" content="BOGOM OS — One core. Many bodies.">
+<meta name="theme-color" content="#03050B">
+<link rel="icon" href="assets/favicon.ico" sizes="16x16 32x32 48x48 64x64 256x256">
+<link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="mask-icon" href="assets/safari-pinned-tab.svg" color="#006982">
+<link rel="stylesheet" href="assets/palette.css">
+<link rel="stylesheet" href="style.css?v=8">
+<script defer src="studio.js?v=9"></script>
+<header><a class="brand" href="#top"><img src="assets/bogom-os.svg" width="200" height="38" alt="BOGOM OS"></a>
 <nav><a href="#experiment" data-ru="Опыты">Experiments</a><a href="#system" data-ru="Модули">Modules</a><a href="https://github.com/BogomSPB/BOGOM-OS">GitHub ↗</a></nav>
 <button id="lang" aria-label="Switch language">RU</button></header>
-<script defer src="behavior.js?v=3"></script>
+<script defer src="behavior.js?v=4"></script>
 <main id="top">
 <section class="hero">
 <div class="copy">
@@ -22,20 +32,23 @@
 <a href="#experiment" data-ru="Внутри ядра">Inside CORE</a></div>
 </div>
 <figure>
-<img id="wordmark" hidden src="assets/word.svg" alt="">
+<img id="wordmark" hidden src="assets/word.svg?v=3" alt="">
+<div class="stage">
+<video muted playsinline loop preload="none" poster="assets/poster.png?v=3" id="motion-loop" aria-hidden="true" src="assets/bodies.mp4?v=3"></video>
 <canvas tabindex="0" aria-label="3D particle model. Drag or use arrow keys to rotate.">BOGOM OS</canvas>
+</div>
 <div class="tool"><div><button id="cycle" data-ru="Авто">Auto</button><button id="pause">Pause</button></div></div>
 <figcaption><div id="forms">
-<button data-key="core" data-name="Core" data-local="Ядро" aria-label="Core"><img src="assets/core.png" alt=""></button>
-<button data-key="computer" data-name="PC" data-local="ПК" aria-label="PC"><img src="assets/computer.png" alt=""></button>
-<button data-key="dog" data-name="Robot dog" data-local="Робопёс" aria-label="Robot dog"><img src="assets/dog.png" alt=""></button>
-<button data-key="arm" data-name="Arm" data-local="Рука" aria-label="Arm"><img src="assets/arm.png" alt=""></button>
-<button data-key="robot" data-name="Robot" data-local="Робот" aria-label="Robot"><img src="assets/robot.png" alt=""></button>
-<button data-key="avatar" data-name="Avatar" data-local="Аватар" aria-label="Avatar"><img src="assets/avatar.png" alt=""></button>
-<button data-key="wolf" data-name="Wolf" data-local="Волк" aria-label="Wolf"><img src="assets/wolf.png" alt=""></button>
-<button data-key="rocket" data-name="Rocket" data-local="Ракета" aria-label="Rocket"><img src="assets/rocket.png" alt=""></button>
-<button data-key="castle" data-name="Castle" data-local="Замок" aria-label="Castle"><img src="assets/castle.png" alt=""></button>
-<button data-key="mark" data-name="BOGOM" data-local="BOGOM" aria-label="BOGOM"><img src="assets/mark.png?v=2" alt=""></button></div>
+<button data-key="core" data-name="Core" data-local="Ядро" aria-label="Core"><img src="assets/core.png?v=3" alt=""></button>
+<button data-key="computer" data-name="PC" data-local="ПК" aria-label="PC"><img src="assets/computer.png?v=3" alt=""></button>
+<button data-key="dog" data-name="Robot dog" data-local="Робопёс" aria-label="Robot dog"><img src="assets/dog.png?v=3" alt=""></button>
+<button data-key="arm" data-name="Arm" data-local="Манипулятор" aria-label="Arm"><img src="assets/arm.png?v=3" alt=""></button>
+<button data-key="robot" data-name="Robot" data-local="Робот" aria-label="Robot"><img src="assets/robot.png?v=3" alt=""></button>
+<button data-key="avatar" data-name="Android avatar" data-local="Девушка-андроид" aria-label="Avatar"><img src="assets/avatar.png?v=3" alt=""></button>
+<button data-key="wolf" data-name="Wolf" data-local="Волк" aria-label="Wolf"><img src="assets/wolf.png?v=3" alt=""></button>
+<button data-key="rocket" data-name="Rocket" data-local="Ракета" aria-label="Rocket"><img src="assets/rocket.png?v=3" alt=""></button>
+<button data-key="castle" data-name="Castle" data-local="Замок" aria-label="Castle"><img src="assets/castle.png?v=3" alt=""></button>
+<button data-key="mark" data-name="BOGOM" data-local="BOGOM" aria-label="BOGOM"><img src="assets/mark.png?v=3" alt=""></button></div>
 </figcaption>
 </figure>
 </section>
@@ -97,7 +110,7 @@
 <pre><code>python3 -I -B tools/check.py</code>
 <em>BOGOM OS 2.1.0-alpha.1 OK 2</em></pre>
 <a href="https://github.com/BogomSPB/BOGOM-OS/releases/tag/v2.1.0-alpha.1" data-ru="Проверить выпуск ↗">Verify release ↗</a></div></div>
-<video controls playsinline preload="none" poster="assets/poster.png" src="assets/bodies.mp4?v=2" aria-label="Particle projections across devices and virtual bodies"></video>
+<a class="replay" href="assets/bodies.mp4?v=3" data-ru="Смотреть превращения в отдельном окне ↗" target="_blank" rel="noopener">View the animation in a new tab ↗</a>
 
 </section>
 <section id="system">

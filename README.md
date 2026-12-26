@@ -1,7 +1,7 @@
 <a href="https://bogomspb.github.io/BOGOM-OS/">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/cover.png">
-    <img width="100%" src="docs/assets/cover.gif" alt="BOGOM OS · A particle core, robot dog, manipulator and humanoid">
+    <img width="100%" src="docs/assets/cover.gif" alt="BOGOM OS · A particle core becomes a robot dog, a robotic arm, a humanoid and an android avatar">
   </picture>
 </a>
 
@@ -40,6 +40,8 @@ Expected output is `BOGOM OS 2.1.0-alpha.1 OK 2`. The check restarts CORE, verif
 ![Three Text3D point clouds showing a winged robot, a castle and a rocket](docs/assets/text3d.png)
 
 These projections show actual Text3D output. MOTION controls joints for supported shapes. INTELLIGENCE measures prediction errors and saves experience locally. Custom assemblies use simplified movements.
+
+On `main`, try `Стань робопсом` (become a robot dog), then `Покажи манипулятор` (show a robotic arm). After 12 seconds the dog returns. Say `Останься` to keep the arm. [Desktop commands](BOGOM-APP/README.md) · [Run the tests](tests/test_desktop_forms.py)
 
 [Five Text3D prompts and their part counts](BOGOM-INTELLIGENCE/TEXT3D.md)
 

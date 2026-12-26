@@ -2,6 +2,7 @@ import AppKit
 
 struct DeskReply: Decodable {
     let id: Int
+    let retainCloud: Int?
     let answer: String?
     let form: String
     let generate, subject, body, program: String?
@@ -220,7 +221,7 @@ final class DesktopChat: NSObject, NSTextFieldDelegate, NSWindowDelegate {
                         self.finish("Не удалось собрать форму. Попробуйте уточнить описание.",save:false)
                         return
                     }
-                    CustomDust.store(dust,id:reply.id)
+                    CustomDust.store(dust,id:reply.id,retaining:reply.retainCloud)
                     self.counter+=1
                     self.turn=["id":self.counter,"text":self.prompt,"ready":reply.id,"behavior":"still"]
                     self.waitForReply(self.counter)

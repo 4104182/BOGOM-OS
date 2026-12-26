@@ -29,6 +29,10 @@ def choose(form,subject=None,hint=None):
     if form in FIXED:
         return FIXED[form]
     text=(subject or "").casefold().replace("ё","е")
+    if re.search(r'\b(?:робо ?рук|роботизированн\w* рук|манипулятор|(?:голов\w*|бюст\w*) (?:робот|андроид))',text):
+        return "still"
+    if re.search(r'\b(?:робо ?(?:пес|пс|собак)|робот\w* собак)',text):
+        return "walk"
     for mode,pattern in RULES:
         if re.search(r"\b(?:"+pattern+r")",text):
             return mode

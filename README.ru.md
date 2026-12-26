@@ -1,7 +1,7 @@
 <a href="https://bogomspb.github.io/BOGOM-OS/?lang=ru">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/cover.png">
-    <img width="100%" src="docs/assets/cover.gif" alt="BOGOM OS · Ядро, робопёс, манипулятор и гуманоид">
+    <img width="100%" src="docs/assets/cover.gif" alt="BOGOM OS · Частицы ядра образуют робопса, манипулятор, гуманоидного робота и девушку-андроида">
   </picture>
 </a>
 
@@ -52,6 +52,8 @@ BOGOM OS 2.1.0-alpha.1 OK 2
 | `Добавь две антенны` | Меняется текущая конструкция. |
 | `Покажи интеллект` | Ядро показывает статистику прогнозов размера облака и нагрузки. |
 | `Вернись` | На рабочий стол возвращается исходное облако частиц. |
+
+В ветке `main` попробуйте `Стань робопсом`, затем `Покажи манипулятор`. Через 12 секунд вернётся робопёс. Команда `Останься` оставит манипулятор. [Команды оболочки](BOGOM-APP/README.md) · [Проверки](tests/test_desktop_forms.py)
 
 [Пять команд Text3D и число деталей](BOGOM-INTELLIGENCE/TEXT3D.md)
 

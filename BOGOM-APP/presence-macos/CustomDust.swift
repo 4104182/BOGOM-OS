@@ -21,9 +21,12 @@ final class CustomDust {
         return result
     }
     static func lookup(_ key: Int?) -> CustomDust? { key.flatMap { bundled[$0] ?? recent[$0] } }
-    static func store(_ object: CustomDust, id: Int) {
+    static func store(_ object: CustomDust, id: Int, retaining: Int? = nil) {
         recent[id] = object
-        if recent.count > 3, let first = recent.keys.min() { recent.removeValue(forKey:first) }
+        // Сохраняем тело, к которому вернёмся после серии временных показов.
+        if recent.count > 3, let first = recent.keys.filter({ $0 != retaining && $0 != id }).min() {
+            recent.removeValue(forKey:first)
+        }
     }
     let skeleton:Skeleton?
     let suggestion:String

@@ -6,6 +6,7 @@ from functools import lru_cache
 from vocabulary import WORDS,clean,NOUNS
 from decoder import infer,read
 from recipes import recipe
+import robot_shapes
 from solids import write_obj,build
 
 @lru_cache(maxsize=1)
@@ -82,7 +83,48 @@ def clauses(text):
             items[:1]=[b,a+' '+relation]
     return items
 
+# Именованная пользователем форма имеет приоритет над готовой сборкой.
+ROBOT_BODIES = {
+    'dog': r'робо ?(?:пес|пса|псу|псом|собак(?:а|у|ой|и))|робот(?:а|ом)? собак(?:а|у|ой|и)',
+    'arm': r'робо ?рук(?:а|у|ой|и)|роботизированн(?:ая|ую|ой) рук(?:а|у|ой)|манипулятор(?:а|ом)?',
+    'robot': r'(?:голов(?:а|у|ой)|бюст(?:ом)?) (?:робота|андроида)',
+}
+
+def robot_body(clause):
+    return next((kind for kind, pattern in ROBOT_BODIES.items()
+                 if re.fullmatch(pattern,clause)), None)
+
+def described_profile(subject):
+    """Интерполяция радиусов по словесным ограничениям в произвольной комбинации."""
+    m=re.fullmatch(r'((?:ваз|кувшин|сосуд|флакон|бутыл|бокал|стакан|чаш|колб|форм|фигур|объект|тело)\w*) (?:с|со) (.+)',subject)
+    if not m:return None
+    control={}
+    for clause in re.split(r' (?:и )?(?=(?:очень )?(?:широк|узк|тонк|выпукл|округл|заостренн))',m[2].replace('очень ','')):
+        term=re.fullmatch(r'(?:очень )?(широк\w*|узк\w*|тонк\w*|выпукл\w*|округл\w*|заостренн\w*) (основани\w*|дном|низом|талие\w*|середин\w*|боками|брюшк\w*|плеч\w*|горл\w*|шей\w*|верхом|краем|обод\w*|вершин\w*)',clause)
+        if not term:return
+        adj,place=term.groups()
+        y=0 if place.startswith(('основ','дном','низ')) else 11 if place.startswith(('тал','серед','бок','брюш')) else 16 if place.startswith('плеч') else 21 if place.startswith(('горл','шей')) else 24
+        r=96 if adj.startswith(('шир','вып','окр')) else 8 if adj.startswith('заостр') else 26
+        if y in control and control[y]!=r:raise ValueError('Уточни ширину одной и той же части.')
+        control[y]=r
+    for i,r in [(0,56),(10,74),(21,42),(24,49)]:
+        if all(abs(i-j)>2 for j in control):control[i]=r
+    control.setdefault(0,56)
+    control.setdefault(24,control.get(21,49))
+    xs=sorted(control)
+    radii=[]
+    for a,b in zip(xs,xs[1:]):
+        for i in range(a,b):
+            q=(i-a)/(b-a)
+            radii.append(round(control[a]+(control[b]-control[a])*q*q*(3-2*q)))
+    radii.append(control[24])
+    kind='profile' if m[1].startswith(('форм','фигур','объект','тело')) else 'open'
+    return [[kind+'/'+ '/'.join(map(str,radii)),0,0,0,.72,1,.72,0,0,0]]
+
 def assemble(text,variant=0,base=None,folder=None):
+    if not base:
+        shaped=described_profile(clean(text))
+        if shaped:return shaped
     items=clauses(text)
     if len(items)>16:raise ValueError('Слишком много групп. Разделите запрос.')
     rng=random.Random(variant)
@@ -108,6 +150,9 @@ def assemble(text,variant=0,base=None,folder=None):
         elif saved and saved.is_file():
             key,n,rel,size='named',1,'auto','normal'
             unit=json.loads(load_name(saved))['parts']
+        elif (body:=robot_body(clause)):
+            key,n,rel,size='assembly',1,'auto','normal'
+            unit=robot_shapes.make(body)
         else:
             key,n,rel,size=decode(clause)
             unit=recipe(key)

@@ -17,7 +17,7 @@ FORMS = {
     "shell": (r"раковин\w*|ракуш\w*|shell", "ракушку"),
 }
 GEOMETRY = {s.object_form: s.geometry for s in STUDIES if s.object_form}
-HELP = "Напишите «Создай робота с крыльями», «Сохрани модель», «Запомни форму как Миро», «Стань птицей», «Превратись в волка», «Стань пауком» или «Стань осьминогом». Ещё есть цветок, фонарь и ракушка. Команды «Покажи скелет», «Покажи опыт», «Покажи интеллект», «Замри», «Продолжай» и «Вернись»."
+HELP = "«Покажи робопса» — показ на 12 секунд, «Останься» — оставить форму. Напишите «Создай робота с крыльями», «Сохрани модель», «Запомни форму как Миро», «Стань птицей», «Превратись в волка», «Стань пауком» или «Стань осьминогом». Ещё есть цветок, фонарь и ракушка. Команды «Покажи скелет», «Покажи опыт», «Покажи интеллект», «Замри», «Продолжай» и «Вернись»."
 GEOMETRY["octopus"] = GEOMETRY["spider"] = GEOMETRY["wolf"] = GEOMETRY["generated"] = REST
 # Название и уточнения сохраняем целиком. Короткие команды не должны поглощать составные.
 SHAPE = re.compile(r"^(?:(?:привет|богом|ядро|пожалуйста|давай|теперь|сейчас|а|ну|можешь|ты|тогда|снова|хочу чтобы ты|прошу тебя) )*"
@@ -89,6 +89,10 @@ def calculate(raw):
     return f"{x} ÷ {y} ≈ {x/y:.9g}.".replace(".",",",1)
 
 class Dialogue:
+    PREVIEW_SECONDS = 12
+    POSE = ("form","pace","angle","cloud","subject","program","behavior","paused",
+            "roles","guide","joints","history")
+
     def __init__(self,motor=None,particles=None):
         self.particles=particles
         self.now=0
@@ -98,7 +102,29 @@ class Dialogue:
         self.last = None
         self.reply = None
 
+    @property
+    def preview(self):
+        return self.home is not None
+
+    def restore(self):
+        if self.preview:
+            for name,value in self.home.items():
+                setattr(self,name,value)
+            self.home = self.until = None
+
+    def commit_pose(self, temporary):
+        # Серия показов всегда возвращает к исходному телу.
+        if temporary:
+            if not self.preview:
+                self.home = {k:getattr(self,k) for k in self.POSE}
+            self.started_preview = True
+            self.until = self.now + self.PREVIEW_SECONDS
+        else:
+            self.home = self.until = None
+
     def reset(self):
+        self.home = self.until = self.joints = None
+        self.history = []
         self.form, self.pace, self.angle = "self", .76, 0.
         self.cloud = self.pending = self.subject = None
         self.program=self.building=None
@@ -111,6 +137,8 @@ class Dialogue:
         return {**neutral, "pace": self.pace, "angle": self.angle, "cloud": self.cloud, "behavior": self.behavior, "paused": self.paused, "guide": self.guide}
 
     def handle(self, request):
+        if self.preview and self.now >= self.until:
+            self.restore()
         if not request:
             return None
         token = request["id"]
@@ -118,9 +146,14 @@ class Dialogue:
         if not isinstance(text, str) or not 1 <= len(text) <= 2000 or type(token) is not int:
             raise ValueError("invalid_turn")
         if token != self.last:
+            self.started_preview = False
             if "ready" in request:
                 ready = request["ready"]
                 if self.pending and type(ready) is int and ready == self.pending[0]:
+                    # Отсчёт только после подтверждения 3D-сборки оболочкой.
+                    self.commit_pose(self.temporary)
+                    self.history = self.next_history
+                    self.joints = request.get("joints")
                     self.cloud, self.subject = self.pending
                     self.program=self.building
                     self.pending = None
@@ -140,17 +173,32 @@ class Dialogue:
                 self.pending = None
                 self.wanted = None
                 self.append=False
+                self.edit=None
+                self.next_history=[]
+                self.temporary=bool(re.search(r"\b(?:покажи|показать|изобрази|нарисуй)\b",text.casefold()))
                 message = self.command(text)
                 if self.wanted:
                     try:
-                        self.building=text3d.resolve(self.storage,self.wanted,token if self.wanted==self.subject else 0,self.program if self.append else None)
+                        if self.edit is not None:
+                            self.building=self.edit
+                        else:
+                            self.building=text3d.resolve(self.storage,self.wanted,token if self.wanted==self.subject else 0,
+                                                         self.program if self.append else None)
+                        if self.append:
+                            self.temporary=self.preview
+                            self.next_history=(self.history+[self.program])[-12:]
                         self.pending = (token,self.subject if self.append else self.wanted)
                     except (ValueError,OSError) as exc:
                         message=str(exc) if isinstance(exc,ValueError) else "Не удалось открыть локальную форму."
             self.reply = {"id":token, "answer":message, "form":self.form, "subject":self.subject}
-            if self.pending:
+            if self.pending and "ready" not in request:
                 self.reply["generate"] = self.pending[1]
                 self.reply["program"] = self.building
+                home_cloud=self.home["cloud"] if self.preview else self.cloud
+                if self.temporary and home_cloud is not None:
+                    self.reply["retainCloud"]=home_cloud
+            elif self.started_preview:
+                self.reply["answer"]=f"Показываю форму на {self.PREVIEW_SECONDS} секунд. Чтобы оставить, напишите «Останься»."
             self.last = token
         return self.reply
 
@@ -159,6 +207,34 @@ class Dialogue:
         if result:
             return result
         text = " ".join(re.findall(r"[\w]+",raw.casefold().replace("ё","е")))
+        if self.preview and text in ("останься","останься таким","останься такой","оставь эту форму","стань им","стань ей"):
+            self.commit_pose(False)
+            return "Остаюсь в этой форме."
+        if self.preview and text in ("спрячь","закончи показ","хватит показывать","прекрати показ"):
+            self.restore()
+            return "Показ закончен."
+        if text in ("отмени последнее изменение","отмени правку","верни как было"):
+            if not self.history:return "Нет изменений для отмены."
+            self.edit=self.history[-1]
+            self.next_history=self.history[:-1]
+            self.wanted=self.subject
+            self.temporary=self.preview
+            return None
+        if self.program and text in ("сколько у тебя деталей","сколько деталей","сколько частей"):
+            return "Деталей в форме — "+str(len(json.loads(self.program)["parts"]))+"."
+        resize=re.fullmatch(r"сделай (?:(?:его|ее|их|форму) )?(шире|уже|выше|ниже)",text)
+        if resize:
+            if not self.program:return "Сначала создайте объект по описанию."
+            scale={"шире":(1.2,1,1),"уже":(1/1.2,1,1),"выше":(1,1.2,1),"ниже":(1,1/1.2,1)}[resize[1]]
+            doc=json.loads(self.program)
+            parts=list(text3d.place(doc["parts"],scale))
+            if any(min(row[4:7])<=0 or max(map(abs,row[1:]))>=10000 for row in parts):
+                return "Достигнут предел изменения размеров."
+            doc["parts"]=parts
+            self.edit=json.dumps(doc,separators=(',',':'),allow_nan=False)
+            self.wanted=self.subject
+            self.append=True
+            return None
         extra=re.fullmatch(r"(?:добавь|прикрепи|пристрой) (?:к нему |к ней |еще )?(.+)",text)
         if extra:
             if not self.program:return "Сначала создайте объект по описанию."
@@ -236,6 +312,7 @@ class Dialogue:
             return "Стою на паузе." if self.paused else NAMES[self.behavior]
         if text in ("другой вариант","еще вариант","еще один вариант","покажи другой вариант","попробуй еще раз","переделай","измени вариант") and self.subject:
             self.wanted = self.subject
+            self.temporary = self.preview
             return None
         answers = []
         obj = target(text)
@@ -243,15 +320,18 @@ class Dialogue:
         if example:
             obj = example[1]
         if not obj and self.form != "self":
-            followup = re.fullmatch(r"(?:а )?теперь (?:в|во) (.+)",text)
-            if followup:
+            followup = re.fullmatch(r"(?:а )?теперь (?:(?:в|во) )?(.+)",text)
+            if followup and not re.match(r"(?:как|что|сколько|почему|зачем|где|когда|вернись|помоги|быстрее|медленнее|сбоку|спереди)\b",followup[1]):
                 obj = followup[1]
+                self.temporary = self.preview
         if obj:
             obj = re.sub(r" (?:котор[а-я]+ |и пусть (?:он[ао]? )?)(?:ходит|идет|летит|летает|плывет|плавает|прыгает|ползет|едет)(?: по (?:моему )?(?:рабочему столу|экрану))?$","",obj)
             obj = re.sub(r" (?:и |чтобы он[ао]? )?(?:полетай|летай|лети|летал[ао]?|походи|пройдись|иди|ходи|ходил[ао]?|плыви|плавай|двигайся)(?: по (?:моему )?(?:рабочему столу|экрану))?$","",obj)
             if " с " not in obj and " и " not in obj:obj = re.sub(r" (?:и )?(?:покажи )?(?:сбоку|спереди|в профиль|замедлись|ускорься)$","",obj)
         for form,(pattern,name) in FORMS.items():
             if re.fullmatch(r"(?:в )?(?:"+pattern+r")",obj or t):
+                self.commit_pose(self.temporary)
+                self.history, self.joints = [], None
                 self.form, self.angle = form, 0.
                 self.cloud = self.subject = self.program = None
                 self.roles, self.guide = [], False
