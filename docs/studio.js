@@ -194,3 +194,19 @@ translate();
 Promise.all([fetch('assets/forms.json').then(r=>r.json()),$('#wordmark').decode(),fetch('assets/bodies.json?v=3').then(r=>r.json())]).then(([forms,_,bodies])=>{
   data={...forms,...bodies};data.mark=mark();select('core');translate();sync();
 }).catch(()=>{$('#forms').hidden=true;$('.tool').hidden=true;canvas.style.background='center / contain no-repeat url(assets/poster.png?v=3)'});
+
+const copyEmail=$('#copy-email');
+if(navigator.clipboard?.writeText){
+  copyEmail.hidden=false;
+  let labelTimer;
+  copyEmail.onclick=async()=>{
+    clearTimeout(labelTimer);
+    try {
+      await navigator.clipboard.writeText($('#support-email').pathname);
+      copyEmail.textContent=tr('Copied','Скопировано');
+    } catch {
+      copyEmail.textContent=tr('Copy the address manually','Скопируйте адрес вручную');
+    }
+    labelTimer=setTimeout(()=>{copyEmail.textContent=tr('Copy email','Скопировать адрес')},2500);
+  };
+}

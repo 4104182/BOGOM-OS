@@ -73,7 +73,8 @@ footer{padding:32px 0}
 }
 @media(max-width:780px){
   header{height:72px;gap:12px;font-size:14px}
-  nav a:not(:last-child){display:none}
+  nav a:not(:last-child):not([href="#support"]){display:none}
+  nav{gap:14px}
   .hero,.split{display:block}
   .hero{padding:32px 0 40px}
   section{padding:48px 0}
@@ -118,3 +119,13 @@ summary{cursor:pointer;padding:18px 0;border-top:1px solid var(--line);font-size
 }
 
 .tool[hidden]{display:none}
+
+#support{scroll-margin-top:12px}
+#support .split{margin-bottom:0}
+#support .actions{gap:8px 12px}
+#copy-email:hover{background:var(--bogom-surface)}
+@media(max-width:460px){
+  header{height:auto;flex-wrap:wrap;gap:0 12px;padding-top:12px}
+  nav{order:1;width:100%;margin:0;justify-content:space-between}
+  #lang{margin-left:auto}
+}

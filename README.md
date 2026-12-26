@@ -61,6 +61,10 @@ Help by reporting a run, writing a test or improving the documentation. Russian 
 
 [Try CORE on your machine](https://github.com/BogomSPB/BOGOM-OS/issues/1) · [Write a Text3D test](https://github.com/BogomSPB/BOGOM-OS/issues/2) · [Contribution guide](CONTRIBUTING.md)
 
+## Support the project
+
+Donations help pay for API access, equipment for training and testing, and development of BOGOM OS. To discuss a donation, [email Andrey](mailto:bogom@vk.com?subject=BOGOM%20OS%20%E2%80%94%20Support). You can also [offer GPU time or hardware](https://bogomspb.github.io/BOGOM-OS/#support).
+
 ---
 
 **Andrey Kuznetsov (Bogom)**　·　[License](LICENSE)　·　[Report an issue](https://github.com/BogomSPB/BOGOM-OS/issues)

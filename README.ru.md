@@ -99,6 +99,10 @@ python3 -I -B "$root/tools/macos/test_shapes.py" "$work/BOGOM.app"
 
 [Проверить CORE на своём компьютере](https://github.com/BogomSPB/BOGOM-OS/issues/1) · [Написать тест Text3D](https://github.com/BogomSPB/BOGOM-OS/issues/2) · [Как предложить изменение](CONTRIBUTING.md)
 
+## Поддержать проект
+
+Донаты пойдут на разработку BOGOM OS, оплату API и оборудование для обучения и испытаний. Чтобы обсудить перевод, [напишите Андрею](mailto:bogom@vk.com?subject=BOGOM%20OS%20%E2%80%94%20Support). Также можно [предложить время на GPU или оборудование](https://bogomspb.github.io/BOGOM-OS/?lang=ru#support).
+
 ---
 
 **Андрей Кузнецов (Bogom)**　·　[Лицензия](LICENSE)　·　[Сообщить об ошибке](https://github.com/BogomSPB/BOGOM-OS/issues)

@@ -102,6 +102,6 @@ document.addEventListener('languagechange',()=>{if(record){command();motor()}});
 new ResizeObserver(draw).observe($('#curve'));
 fetch('assets/behavior.json').then(r=>r.json()).then(data=>{
   record=data;$('#probe').hidden=false;command();motor();$('#labstatus').textContent='';
-  if(location.hash==='#motion')$('#motion').scrollIntoView();
+  if(['#motion','#support'].includes(location.hash))$(location.hash).scrollIntoView();
 }).catch(()=>{$('#probe').hidden=true;$('#labstatus').textContent=tr('Replay unavailable. Download the trace below.','Запись недоступна. Ниже можно скачать измерения.')});
 })();
