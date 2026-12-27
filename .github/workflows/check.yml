@@ -7,7 +7,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        # Keep ARM64 in every run without relying on the macOS ARM64 queue.
+        # Tags and manual runs also exercise the Swift motor on Apple Silicon.
+        os: >-
+          ${{ fromJSON((github.event_name == 'workflow_dispatch' || github.ref_type == 'tag')
+            && '["ubuntu-latest", "ubuntu-24.04-arm", "macos-26-intel", "macos-26"]'
+            || '["ubuntu-latest", "ubuntu-24.04-arm", "macos-26-intel"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 12
     steps:
