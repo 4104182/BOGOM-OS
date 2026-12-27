@@ -5,35 +5,62 @@
   </picture>
 </a>
 
-<p align="center"><a href="https://bogomspb.github.io/BOGOM-OS/">Explore in 3D</a>　 ·　 <a href="https://github.com/BogomSPB/BOGOM-OS/releases/download/v2.1.0-alpha.1/BOGOM-OS-2.1.0-alpha.1.zip">Download alpha</a>　 ·　 <a href="CONTRIBUTING.md">Contribute</a>　 ·　 <a href="README.ru.md">Русский</a></p>
+<p align="center"><a href="https://bogomspb.github.io/BOGOM-OS/#experiment">Demo</a> · <a href="#run-the-offline-check">Run</a> · <a href="https://bogomspb.github.io/BOGOM-OS/#support">Support</a> · <a href="README.ru.md">Русский</a></p>
 
-**BOGOM OS** is a local runtime for one core and multiple virtual bodies. When the body changes, the core checks which commands and sensors are available. Each body keeps its own experience on the device.
+## One core. Many bodies.
 
-The developer alpha runs on macOS and Linux. The desktop requires macOS 14+ with Metal. The robots in the cover animation are visual concepts. Physical robot control is planned.
+**BOGOM OS** is an open-source AI system. Our goal is for one core to control different bodies and carry what it learns from one body to the next.
 
-## Inside CORE
+In the developer alpha, you can switch between virtual bodies. The core checks which commands are available after each switch and stores each body’s experience separately on the device. Physical robot control is planned.
 
-**[What CORE remembers](BOGOM-INTELLIGENCE/README.md)** · Explore the architecture, read a two-sign event and compare eight predictions across a restart.
-
-**[Body handoff](https://bogomspb.github.io/BOGOM-OS/#experiment)** · An avatar completes two turns. After a switch to a simulated vacuum, CORE replies `denied` to the same command. When the avatar returns, CORE remembers the cup location supplied by the test and checks the camera again.
-
-**[Motion calibration](https://bogomspb.github.io/BOGOM-OS/#motion)** · The controller estimates joint response and inertia for a prescribed trajectory. With feedback active in every trial, 480 training frames reduced mean endpoint error across the skeleton on a separate interval by a factor of 6.8 for the bird and 11.2 for the wolf. The chart shows the mean error after each training block.
-
-[![Mean skeleton endpoint error at each training stage](docs/assets/motor-error.png)](https://bogomspb.github.io/BOGOM-OS/#motion)
-
-The site replays recorded runs. To [reproduce them locally](tools/behavior), use the `main` branch. The alpha ZIP predates these scripts.
+**Why does the avatar turn right while the simulated vacuum stays put?** [Compare steps 4 and 7 in the recorded experiment](https://bogomspb.github.io/BOGOM-OS/#experiment). Both receive the same command. The vacuum has no access to the avatar’s room, so the core rejects the turn.
 
 ## Run the offline check
 
-Unzip the release and open the `BOGOM-OS` directory. On macOS or Linux with CPython 3.12, run
+[Download the alpha source ZIP](https://github.com/BogomSPB/BOGOM-OS/releases/download/v2.1.0-alpha.1/BOGOM-OS-2.1.0-alpha.1.zip) and [verify the release](https://github.com/BogomSPB/BOGOM-OS/releases/tag/v2.1.0-alpha.1). On macOS or Linux with CPython 3.12, open the extracted `BOGOM-OS` directory in a terminal and run
 
 ```sh
 python3 -I -B tools/check.py
 ```
 
-Expected output is `BOGOM OS 2.1.0-alpha.1 OK 2`. The check restarts CORE, verifies a stored result and performs two steps in a virtual room. It uses temporary storage and requires no account or network access.
+```text
+BOGOM OS 2.1.0-alpha.1 OK 2
+```
 
-[CORE guide](CORE.md) · [Verify the archive](https://github.com/BogomSPB/BOGOM-OS/releases/tag/v2.1.0-alpha.1)
+The final number counts confirmed turns in a virtual room. After the second turn the body changes, so the third command stays in the queue. The check also restores a saved result after a restart. It runs offline without an account.
+
+[Share your result in issue #1](https://github.com/BogomSPB/BOGOM-OS/issues/1). Include your OS, CPU architecture, Python version and the last line of output. Remove names and personal paths from any errors.
+
+The recorded demo goes one step further and sends the third command to the new body. That [extended experiment](tools/behavior) is on `main`. The ZIP includes the basic queue check.
+
+[CORE guide](CORE.md) · [Changes since the release](CHANGELOG.md)
+
+## Get involved
+
+- [Suggest the next body](https://github.com/BogomSPB/BOGOM-OS/discussions/18). Which observation would it need, and which action should stop during the switch?
+- [Pick a first issue](https://github.com/BogomSPB/BOGOM-OS/contribute) or [check whether two bodies keep their histories separate](https://github.com/BogomSPB/BOGOM-OS/issues/20).
+- [Describe a robotic arm’s joints and limits for the simulator](https://github.com/BogomSPB/BOGOM-OS/issues/14).
+- [Read the contribution guide](CONTRIBUTING.md). English and Russian are welcome.
+
+## Support the project
+
+Donations fund API access, equipment for training and testing, and development of BOGOM OS.
+
+- [Lava.top · USD / EUR](https://app.lava.top/bogom)
+- [CloudTips · RUB / SBP](https://pay.cloudtips.ru/p/df4be532)
+- [Offer GPU time or hardware](mailto:bogom@vk.com?subject=BOGOM%20OS%20%E2%80%94%20Support)
+
+## Inside CORE
+
+[BOGOM CORE](BOGOM-CORE) checks which actions the current body can perform. In [BOGOM INTELLIGENCE](BOGOM-INTELLIGENCE), we develop our own models. Our goal is to connect an object’s name and shape with the experience of handling it. For example, a robot could recognize a familiar cup and use feedback from a new gripper to adjust its grip.
+
+**[What CORE remembers](BOGOM-INTELLIGENCE/README.md)** · Explore the architecture, read a two-sign event and compare eight predictions across a restart.
+
+To reproduce the [motion experiments](tools/behavior), use `main` on macOS 14+ with Xcode Command Line Tools.
+
+**[Motion calibration](https://bogomspb.github.io/BOGOM-OS/#motion)** · The controller estimates joint response and inertia for a prescribed trajectory. With feedback active in every trial, 480 training frames reduced mean endpoint error across the skeleton on a separate interval by a factor of 6.8 for the bird and 11.2 for the wolf. The chart shows the mean error after each training block.
+
+[![Mean skeleton endpoint error at each training stage](docs/assets/motor-error.png)](https://bogomspb.github.io/BOGOM-OS/#motion)
 
 ## The desktop as a virtual body
 
@@ -55,20 +82,8 @@ The [release README](https://github.com/BogomSPB/BOGOM-OS/blob/v2.1.0-alpha.1/RE
 
 Download [SHA256SUMS](https://github.com/BogomSPB/BOGOM-OS/releases/download/v2.1.0-alpha.1/SHA256SUMS) alongside the named ZIP and run `shasum -a 256 -c SHA256SUMS`. Compare the digest with the signed Git tag message. GitHub's automatic source archives use different packaging.
 
-## Join us
-
-Help by reporting a run, writing a test or improving the documentation. Russian and English are welcome.
-
-[Try CORE on your machine](https://github.com/BogomSPB/BOGOM-OS/issues/1) · [Write a Text3D test](https://github.com/BogomSPB/BOGOM-OS/issues/2) · [Contribution guide](CONTRIBUTING.md)
-
-## Support the project
-
-Donations fund API access, equipment for training and testing, and development of BOGOM OS.
-
-[Lava.top · USD / EUR](https://app.lava.top/bogom)　 ·　 [CloudTips · RUB / SBP](https://pay.cloudtips.ru/p/df4be532)　 ·　 [Offer GPU time or hardware](mailto:bogom@vk.com?subject=BOGOM%20OS%20%E2%80%94%20Support)
-
 ---
 
-**Andrey Kuznetsov (Bogom)**　·　[License](LICENSE)　·　[Report an issue](https://github.com/BogomSPB/BOGOM-OS/issues)
+**Andrey Kuznetsov (Bogom)**　·　[License](LICENSE)　·　[All issues](https://github.com/BogomSPB/BOGOM-OS/issues)
 
 [Roadmap](ROADMAP.md) · [Discussions](https://github.com/BogomSPB/BOGOM-OS/discussions/18) · [CI](https://github.com/BogomSPB/BOGOM-OS/actions/workflows/check.yml) · [AGPL-3.0-only](LICENSE)
