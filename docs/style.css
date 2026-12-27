@@ -123,7 +123,12 @@ summary{cursor:pointer;padding:18px 0;border-top:1px solid var(--line);font-size
 #support{scroll-margin-top:12px}
 #support .split{margin-bottom:0}
 #support .actions{gap:8px 12px}
-#support .methods{margin:10px 0 24px}
+#support .methods{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin:0 0 24px}
+.methods a{--accent:var(--bogom-violet);display:grid;align-content:start;gap:6px;padding:16px 18px;background:var(--bogom-surface);border:1px solid var(--line);border-radius:12px}
+.methods #donate{--accent:var(--ice)}
+.methods strong{display:flex;justify-content:space-between;font-size:19px;color:var(--accent);font-weight:600}
+.methods a:is(:hover,:focus-visible){border-color:var(--accent)}
+.methods a:hover strong{color:var(--bogom-white)}
 #support .contact{margin:0;padding:20px 0 4px;border-top:1px solid var(--line)}
 #support-email{color:var(--ice)}
 #support-email:hover{text-decoration:underline}

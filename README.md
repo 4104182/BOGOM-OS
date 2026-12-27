@@ -65,7 +65,7 @@ Help by reporting a run, writing a test or improving the documentation. Russian 
 
 Donations fund API access, equipment for training and testing, and development of BOGOM OS.
 
-[Donate via CloudTips](https://pay.cloudtips.ru/p/df4be532) · Russian bank cards and SBP · [Offer GPU time or hardware](mailto:bogom@vk.com?subject=BOGOM%20OS%20%E2%80%94%20Support)
+[Lava.top · USD / EUR](https://app.lava.top/bogom)　 ·　 [CloudTips · RUB / SBP](https://pay.cloudtips.ru/p/df4be532)　 ·　 [Offer GPU time or hardware](mailto:bogom@vk.com?subject=BOGOM%20OS%20%E2%80%94%20Support)
 
 ---
 
