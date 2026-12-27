@@ -101,7 +101,9 @@ python3 -I -B "$root/tools/macos/test_shapes.py" "$work/BOGOM.app"
 
 ## Поддержать проект
 
-Донаты пойдут на разработку BOGOM OS, оплату API и оборудование для обучения и испытаний. Чтобы обсудить перевод, [напишите Андрею](mailto:bogom@vk.com?subject=BOGOM%20OS%20%E2%80%94%20Support). Также можно [предложить время на GPU или оборудование](https://bogomspb.github.io/BOGOM-OS/?lang=ru#support).
+Донаты пойдут на разработку BOGOM OS, оплату API и оборудование для обучения и испытаний.
+
+[Поддержать через CloudTips](https://pay.cloudtips.ru/p/df4be532) · Карты российских банков и СБП · [Предложить время на GPU или оборудование](mailto:bogom@vk.com?subject=BOGOM%20OS%20%E2%80%94%20Support)
 
 ---
 

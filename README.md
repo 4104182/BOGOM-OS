@@ -63,7 +63,9 @@ Help by reporting a run, writing a test or improving the documentation. Russian 
 
 ## Support the project
 
-Donations help pay for API access, equipment for training and testing, and development of BOGOM OS. To discuss a donation, [email Andrey](mailto:bogom@vk.com?subject=BOGOM%20OS%20%E2%80%94%20Support). You can also [offer GPU time or hardware](https://bogomspb.github.io/BOGOM-OS/#support).
+Donations fund API access, equipment for training and testing, and development of BOGOM OS.
+
+[Donate via CloudTips](https://pay.cloudtips.ru/p/df4be532) · Russian bank cards and SBP · [Offer GPU time or hardware](mailto:bogom@vk.com?subject=BOGOM%20OS%20%E2%80%94%20Support)
 
 ---
 

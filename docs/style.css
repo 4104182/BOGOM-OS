@@ -123,6 +123,10 @@ summary{cursor:pointer;padding:18px 0;border-top:1px solid var(--line);font-size
 #support{scroll-margin-top:12px}
 #support .split{margin-bottom:0}
 #support .actions{gap:8px 12px}
+#support .methods{margin:10px 0 24px}
+#support .contact{margin:0;padding:20px 0 4px;border-top:1px solid var(--line)}
+#support-email{color:var(--ice)}
+#support-email:hover{text-decoration:underline}
 #copy-email:hover{background:var(--bogom-surface)}
 @media(max-width:460px){
   header{height:auto;flex-wrap:wrap;gap:0 12px;padding-top:12px}
