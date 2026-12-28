@@ -7,21 +7,27 @@ class ParticleBody:
         self.revision=0
         self.contact_until=-1
         self.sample=None
+        self.outline=None
+        self.screen_key=None
         self.shift=[0.,0.]
 
     def morph(self):
         self.revision+=1
         self.contact_until=-1
         self.sample=None
+        self.outline=None
+        self.screen_key=None
         self.shift=[0.,0.]
 
     def observe(self,screens,now,paused):
         self.sample=None
+        self.outline=None
+        self.screen_key=None
         for key in sorted(screens):
             screen=screens[key]
             if not isinstance(screen,dict) or screen.get("screen_visible") is not True:continue
             data=screen.get("particles")
-            if not isinstance(data,dict) or data.get("revision")!=self.revision:continue
+            if not isinstance(data,dict) or type(data.get("revision")) is not int or data.get("revision")!=self.revision:continue
             total=data.get("count")
             if type(total) is not int or not 1<=total<=2**24:continue
             box=data.get("box")
@@ -32,6 +38,8 @@ class ParticleBody:
             item=(total,x,y,r-l,t-b)
             if self.sample and not data.get("touch"):continue
             self.sample=item
+            self.outline=(l,b,r,t)
+            self.screen_key=key
             # Коррекция только при приближении основной массы к краю экрана.
             if not paused and not data.get("touch") and data.get("moving") is True:
                 for i,(lo,hi) in enumerate(((l,r),(b,t))):

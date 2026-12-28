@@ -150,14 +150,166 @@ def ready(home):
         return False
 
 class Intelligence:
+    @staticmethod
+    def study_object(body,view,spec,points,history,now_ns):
+        """Один контур восприятия внешнего предмета, отдельно от собственного тела."""
+        from object_handling import require_virtual
+        from object_learning import ObjectStudy
+        require_virtual(body,view,spec,now_ns)
+        return ObjectStudy(spec,points,history.studies(spec),history.related_studies(spec))
+
+    @staticmethod
+    def experiment(station,seed,*,history=None,budget=64):
+        """Выбор проверок для неизвестного предмета на изолированном стенде."""
+        from causal_study import Experiment
+        hints,reference=history.suggest(station) if history is not None else ((),())
+        return Experiment(station,seed,budget,hints,reference)
+
+    @staticmethod
+    def physical_concepts(folder):
+        """Перестраиваем физические понятия по проверенным наблюдениям."""
+        from concept_memory import Library
+        return Library(folder)
+
+    @staticmethod
+    def transfer(station,body,seed,model):
+        from contact_transfer import Transfer
+        return Transfer(station,body,seed,model)
+
+    @staticmethod
+    def discover_body(bench,sensor,*,journal=None):
+        """Изолированные пробы. Не подключается к приводу устройства."""
+        from body_discovery import investigate
+        if journal is not None:
+            return journal.study(bench,sensor)
+        return investigate(bench,sensor)
+
+    @staticmethod
+    def imagine(scope,sensor,*,journal=None):
+        """Сравнение маршрутов и коррекция прогноза по шагам в виртуальной ячейке."""
+        from deliberation import Deliberation
+        if journal is not None:
+            return journal.study(scope,sensor)
+        return Deliberation(scope).run(sensor)
+
+    @staticmethod
+    def think(record,goal=None,*,step=0):
+        """Повторно проиграть варианты до указанного шага без вызова датчиков."""
+        from deliberation import reconsider
+        return reconsider(record,goal,step)
+
+    def observe_world(self,now,particles,items=(),external=False):
+        if self.error or self.phase!='learning':
+            self.desktop_model=None
+            return
+        if self.desktop_model is None:
+            from desktop_prediction import DesktopPrediction
+            self.desktop_model=DesktopPrediction()
+        self.desktop_model.update(now,particles,items,external)
+
+    @staticmethod
+    def discover_measurement(body,examples,*,journal=None):
+        """Определить дефицит данных и проверить выбранные измерения на новой группе."""
+        from contact_inquiry import Knowledge,calibrate
+        if journal is not None:
+            return journal.knowledge(body,examples)
+        return Knowledge(calibrate(body,examples))
+
+    @staticmethod
+    def inquire(knowledge,station,seed,sensor,*,journal=None):
+        """Прогноз до контрольной нагрузки и пересмотр локальной версии по свидетельствам."""
+        from contact_inquiry import investigate
+        if journal is not None:
+            return journal.study(knowledge,station,seed,sensor)
+        return investigate(knowledge,station,seed,sensor)
+
+    @staticmethod
+    def learning_goals(folder):
+        from curriculum_memory import Curriculum
+        return Curriculum(folder)
+
+    @staticmethod
+    def long_term_goals(folder):
+        from long_term import Horizon
+        return Horizon(folder)
+
+    @staticmethod
+    def created_skills(folder):
+        from skill_library import Skills
+        return Skills(folder)
+
+    @staticmethod
+    def reasoning_methods(folder):
+        """Самостоятельный поиск способов вывода на изолированных наблюдениях."""
+        from reasoning_memory import Reasoning
+        return Reasoning(folder)
+
+    @staticmethod
+    def transferable_skills(folder):
+        from transfer_library import Transfer
+        return Transfer(folder)
+
+    @staticmethod
+    def comparisons(folder, **options):
+        from comparison_cycle import Comparison
+        return Comparison(folder, **options)
+
+    def comparison_dialogue(self,raw):
+        from comparison_dialogue import answer
+        return answer(self,raw)
+
+    def experiment_dialogue(self,raw,normalized):
+        from created_dialogue import answer_skills
+        created=answer_skills(self,raw,normalized)
+        if created is not None:
+            return created
+        from horizon_dialogue import respond_horizon
+        plan=respond_horizon(self,raw,normalized)
+        if plan is not None:
+            return plan
+        from learning_goals import answer_goals
+        reply=answer_goals(self,raw,normalized)
+        if reply is not None:
+            return reply
+        from inquiry_dialogue import answer_inquiry
+        response=answer_inquiry(self,raw,normalized)
+        if response is not None:
+            return response
+        from thought_dialogue import answer_thought
+        reply=answer_thought(self,raw,normalized)
+        if reply is not None:
+            return reply
+        from world_dialogue import answer_world
+        reply=answer_world(self,raw,normalized)
+        if reply is not None:
+            return reply
+        from body_dialogue import answer_body
+        answer_from_body=answer_body(self,raw,normalized)
+        if answer_from_body is not None:
+            return answer_from_body
+        from concept_dialogue import respond
+        reply=respond(self,raw,normalized)
+        if reply is not None:
+            return reply
+        from experiment_dialogue import answer
+        return answer(self,raw,normalized)
+
+    def object_report(self,labels=None):
+        from object_profiles import report
+        return report(self.folder,labels or {})
+
     def __init__(self,folder,native,core=None):
         self.folder=Path(folder)
         self.core=core
+        from learning_goals import Scheduler
+        self.goals=Scheduler(self)
         self.db=None
         self.error=None
         self.current={}
         self.last_seq=None
         self.context=None
+        self.desktop_outline=None
+        self.desktop_model=None
         self.language=None
         self.last_save=0
         self.gpu=None
@@ -188,7 +340,7 @@ class Intelligence:
         except OSError:pass
 
     def summary(self):
-        return dict(version='2.1.0-alpha.1',pid=self.pid,updated=time.time(),state=self.phase,error=self.error,
+        return dict(version='2.1.0-alpha.3',pid=self.pid,updated=time.time(),state=self.phase,error=self.error,
                     enabled=self.enabled,prior=self.gpu["checksum"] if self.gpu else None,
                     language=self.language.summary() if self.language else None,
                     streams={k:v.status() for k,v in self.current.items()})
@@ -199,6 +351,15 @@ class Intelligence:
             json.dump(self.summary(),f,ensure_ascii=False)
         os.chmod(tmp,0o600)
         os.replace(tmp,self.folder/"status.json")
+
+    def close(self):
+        self.goals.close()
+        if self.db is not None:
+            try:
+                self.flush()
+            finally:
+                self.db.close()
+                self.db=None
 
     def flush(self):
         if self.error:return
@@ -212,6 +373,8 @@ class Intelligence:
         except Exception as e:self.fail(e)
 
     def clear(self):
+        self.desktop_outline=None
+        self.desktop_model=None
         if self.language:self.language.reset()
         for s in self.current.values():
             s.pending=None
@@ -222,6 +385,8 @@ class Intelligence:
         try:
             if self.last_seq is not None and sequence<=self.last_seq:return
             self.last_seq=sequence
+            # Только текущая проекция, отдельно от опыта и параметров стенда.
+            self.desktop_outline=None if paused else getattr(particles,'outline',None)
             self.enabled=motor.enabled
             phase=("disabled" if not motor.enabled else "paused" if paused else
                    "waiting_core" if self.core and not ready(self.core) else "learning")
@@ -237,6 +402,7 @@ class Intelligence:
             if phase!="learning":
                 if changed or time.monotonic()-self.last_save>15:self.flush()
                 return
+            self.goals.tick()
             extent=load=None
             def add(kind,a,b):
                 k=kind+"/"+name

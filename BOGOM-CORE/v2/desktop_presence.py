@@ -111,6 +111,7 @@ class DesktopSession:
             packet=request.get("motor") if self.motor.frames>before else None
             self.intelligence.observe(sequence,now,self.dialogue.form,self.motor,self.particles,
                                       packet,self.dialogue.paused or self.dialogue.preview)
+            self.intelligence.observe_world(now,self.particles,external=now<=self.particles.contact_until)
         turn=request.get("turn")
         old=(self.dialogue.form,self.dialogue.cloud,self.dialogue.preview)
         reply = self.dialogue.handle(turn)
@@ -159,17 +160,21 @@ def main():
     native=Path(__file__).resolve().parents[4]/"Frameworks"/"intelligence.dylib"
     brain=Intelligence(directory,native,core=home)
     session = DesktopSession(system_desktop=args.system_desktop,memory=memory,intelligence=brain)
-    while True:
-        line = sys.stdin.buffer.readline(65537)
-        if not line or len(line) > 65536:
-            session.motor.flush()
-            brain.flush()
-            return
+    try:
+        while True:
+            line = sys.stdin.buffer.readline(65537)
+            if not line or len(line) > 65536:
+                return
+            try:
+                result = session.present(json.loads(line), now=time.monotonic())
+            except (KeyError, TypeError, ValueError, RecursionError):
+                result = {}
+            print(json.dumps(result, separators=(",", ":")), flush=True)
+    finally:
         try:
-            result = session.present(json.loads(line), now=time.monotonic())
-        except (KeyError, TypeError, ValueError, RecursionError):
-            result = {}
-        print(json.dumps(result, separators=(",", ":")), flush=True)
+            session.motor.flush()
+        finally:
+            brain.close()
 
 
 if __name__ == "__main__":

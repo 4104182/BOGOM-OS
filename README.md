@@ -17,23 +17,37 @@ In the developer alpha, you can switch between virtual bodies. The core checks w
 
 ## Run the offline check
 
-[Download the alpha source ZIP](https://github.com/BogomSPB/BOGOM-OS/releases/download/v2.1.0-alpha.1/BOGOM-OS-2.1.0-alpha.1.zip) and [verify the release](https://github.com/BogomSPB/BOGOM-OS/releases/tag/v2.1.0-alpha.1). On macOS or Linux with CPython 3.12, open the extracted `BOGOM-OS` directory in a terminal and run
+**2.1.0-alpha.3 · Development build**
+
+[Download the current `main` ZIP](https://github.com/BogomSPB/BOGOM-OS/archive/refs/heads/main.zip) · [Published releases](https://github.com/BogomSPB/BOGOM-OS/releases)
+
+On macOS or Linux with CPython 3.12, extract the `main` ZIP, open the folder containing `versions.json` in a terminal and run this command.
 
 ```sh
 python3 -I -B tools/check.py
 ```
 
 ```text
-BOGOM OS 2.1.0-alpha.1 OK 2
+BOGOM OS 2.1.0-alpha.3 OK 2
 ```
 
 The final number counts confirmed turns in a virtual room. After the second turn the body changes, so the third command stays in the queue. The check also restores a saved result after a restart. It runs offline without an account.
 
 [Share your result in issue #1](https://github.com/BogomSPB/BOGOM-OS/issues/1). Include your OS, CPU architecture, Python version and the last line of output. Remove names and personal paths from any errors.
 
-The recorded demo goes one step further and sends the third command to the new body. That [extended experiment](tools/behavior) is on `main`. The ZIP includes the basic queue check.
+The [recorded demo](tools/behavior) also shows what happens when the new body receives the third command.
 
-[CORE guide](CORE.md) · [Changes since the release](CHANGELOG.md)
+### Which sample compresses the least?
+
+Run a complete comparison on three virtual samples. BOGOM INTELLIGENCE learns on the CPU, makes a prediction and checks it against simulated measurements.
+
+```sh
+python3 -IB tools/compare_samples.py --count 3 --criterion compression
+```
+
+The JSON report gives a zero-based `choice` when the result is verified. If the evidence is insufficient, `choice` is `null` and `reason` explains why. Each run uses a temporary journal and leaves your own experience untouched.
+
+[CORE guide](CORE.md) · [Changelog](CHANGELOG.md)
 
 ## Get involved
 
@@ -76,11 +90,11 @@ On `main`, try `Стань робопсом` (become a robot dog), then `Пок�
 
 ## Build and test
 
-The [release README](https://github.com/BogomSPB/BOGOM-OS/blob/v2.1.0-alpha.1/README.md) includes the shell commands for both test suites and the desktop build. Local learning tests require C++17. The desktop requires macOS 14+, Metal and Xcode Command Line Tools.
+See the [CORE guide](CORE.md#test-and-rebuild) for the test suites and desktop build. Local learning tests require C++17. The desktop requires macOS 14+, Metal and Xcode Command Line Tools.
 
 ## Verify the download
 
-Download [SHA256SUMS](https://github.com/BogomSPB/BOGOM-OS/releases/download/v2.1.0-alpha.1/SHA256SUMS) alongside the named ZIP and run `shasum -a 256 -c SHA256SUMS`. Compare the digest with the signed Git tag message. GitHub's automatic source archives use different packaging.
+The `main` ZIP tracks development and changes with each commit. For a signed release, select a version on [Releases](https://github.com/BogomSPB/BOGOM-OS/releases) and download its named ZIP and `SHA256SUMS`. Run `shasum -a 256 -c SHA256SUMS` in that directory. Check that the digest also matches the verified tag message. The release checksum applies only to that named ZIP.
 
 ---
 

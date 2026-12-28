@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / path) for path in (
-    'BOGOM-CORE/v2', 'BOGOM-INTELLIGENCE/gpu/text3d', 'BOGOM-MOTION')]
+    'BOGOM-CORE/v2', 'BOGOM-INTELLIGENCE', 'BOGOM-INTELLIGENCE/gpu/text3d', 'BOGOM-MOTION')]
 from desktop_presence import DesktopSession
 import solids
 import text3d
@@ -37,6 +37,21 @@ class DesktopForms(unittest.TestCase):
         self.step(command, ready=reply['id'], **data)
         self.assertEqual(self.d.cloud, reply['id'])
         return reply
+
+    def test_pipe_shutdown_flushes_the_motor_and_closes_learning_once(self):
+        from io import BytesIO
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        import desktop_presence
+        source = SimpleNamespace(buffer=BytesIO())
+        with tempfile.TemporaryDirectory() as work:
+            args = ['desktop_presence.py', '--test-memory', str(Path(work) / 'test.db')]
+            with patch.object(sys, 'argv', args), patch.object(sys, 'stdin', source), \
+                    patch.object(desktop_presence.DesktopMotor, 'flush') as flush, \
+                    patch('intelligence.Intelligence') as create:
+                desktop_presence.main()
+                flush.assert_called_once_with()
+                create.return_value.close.assert_called_once_with()
 
     def test_preview_clock_and_body_restoration(self):
         self.step('Стань птицей')
@@ -103,3 +118,48 @@ class DesktopForms(unittest.TestCase):
         self.assertTrue(parts[0][0].startswith('open/'))
         with self.assertRaises(ValueError):
             text3d.assemble('сосуд с широким дном и узким дном')
+
+    def test_compare_and_recall_confirmed_meshes(self):
+        first=self.generate('Покажи робопса')
+        second=self.generate('Покажи голову робота')
+        self.assertIn('условных единицах',self.step('Какие у неё размеры?')['reply']['answer'])
+        answer=self.step('Сравни их')['reply']['answer']
+        self.assertIn('робопса',answer)
+        self.assertIn('голову робота',answer)
+        self.assertIn('масштаб',self.step('А в сантиметрах?')['reply']['answer'])
+        self.assertEqual(self.generate('Покажи первую')['program'],first['program'])
+        self.assertTrue(self.d.preview)
+        self.assertNotEqual(first['program'],second['program'])
+
+    def test_context_does_not_change_on_failed_or_quoted_command(self):
+        self.generate('Покажи робопса')
+        self.generate('Покажи роборуку')
+        pair=self.d.confirmed_shapes[:]
+        self.step('Покажи голову робота')
+        self.step('Покажи голову робота',ready=-1)
+        for text in ('«Покажи первую»','Стань второй?','Не показывай первую'):
+            self.assertNotIn('generate',self.step(text)['reply'])
+            self.assertEqual(pair,self.d.confirmed_shapes)
+        self.step('Забудь разговор')
+        self.assertNotIn('generate',self.step('Покажи первую')['reply'])
+        self.assertFalse(self.d.confirmed_shapes)
+
+    def test_selection_based_on_geometry_is_measured_before_replay(self):
+        self.generate('Покажи робопса')
+        self.generate('Покажи голову робота')
+        pair=self.d.confirmed_shapes
+        dims=[text3d.dimensions(json.loads(plan)['parts'])[0] for _,plan in pair]
+        heights=[v[1]/max(v) for v in dims]
+        self.assertGreater(abs(heights[0]-heights[1]),.02)
+        expected=pair[heights.index(max(heights))]
+        self.assertIn(expected[0],self.step('Какая из них выше?')['reply']['answer'])
+        self.assertEqual(self.generate('Стань той которая выше')['program'],expected[1])
+        self.assertFalse(self.d.preview)
+
+    def test_edit_updates_dimensions_without_pushing_out_second_shape(self):
+        self.generate('Покажи голову робота')
+        self.generate('Покажи робопса')
+        before=self.d.confirmed_shapes[:]
+        self.generate('Сделай шире')
+        self.assertEqual(before[0],self.d.confirmed_shapes[0])
+        self.assertNotEqual(before[1][1],self.d.confirmed_shapes[1][1])

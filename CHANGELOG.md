@@ -1,20 +1,20 @@
 # Changelog · Изменения
 
-## main · Unreleased / В разработке
+## 2.1.0-alpha.3 · Development build / В разработке
 
-- Added 12-second desktop previews, persistent forms for the current session, shape editing and undo. Text3D supports three robot assemblies and vessels described by their widths.
-- В оболочке появились показ на 12 секунд, смена тела на время сеанса, правки и отмена. Text3D собирает три роботизированные формы и сосуды по описанию ширины.
-- Updated the bilingual guides and interactive demo with the Spectrum wordmark, motion loop, manual rotation and reduced-motion support.
-- Обе версии руководства и интерактивная страница получили оформление «Спектр». Сохранены ручное вращение и режим без автоматического движения.
+Changes since the first developer alpha. Version 2.1.0-alpha.2 was an internal candidate with no public tag.
 
-- Added process architecture detection, a universal macOS library, per-joint feedback for virtual bodies and arithmetic expressions in Russian desktop commands.
-- Добавлены определение архитектуры процесса, универсальная библиотека macOS, обратная связь по суставам виртуальных тел и вычисление выражений в русских командах.
+- [Compare virtual samples](CORE.md#compare-three-virtual-samples) from an empty journal. The core learns, predicts how the samples will respond to a load and checks its choice against measurements. It can defer a decision.
+- BOGOM INTELLIGENCE can plan virtual trials, combine skills and review earlier predictions when conditions change.
+- The [ROS 2 adapter](BOGOM-CONNECTORS/ROS2/README.md) reads joint descriptions and feedback. Physical actuation stays disabled.
+- The macOS desktop supports temporary previews, shape editing, undo and motion feedback. Updated tests cover experience across restarts.
 
-- Added a two-process retention check, an architecture guide and five tested Text3D examples.
-- Добавлены проверка памяти в двух процессах, схема модулей и пять проверяемых примеров Text3D.
-- Interactive projections of public geometry, reproducible simulation traces and bilingual documentation.
-- CI, public file checks and contribution templates. The signed release is unchanged.
-- Проекции геометрии, демонстрация симуляции, двуязычная документация, автотесты и проверка состава. Подписанный выпуск сохранён без изменений.
+Изменения с первой открытой альфы. Версия 2.1.0-alpha.2 осталась внутренним кандидатом без публичного тега.
+
+- [Сравнение виртуальных образцов](CORE.ru.md#сравнение-трёх-виртуальных-образцов) начинается с пустого журнала. Ядро учится, прогнозирует отклик под нагрузкой и сверяет выбор с измерениями. При недостатке данных оно может отложить решение.
+- BOGOM INTELLIGENCE планирует виртуальные опыты, объединяет навыки и перепроверяет прогнозы при смене условий.
+- [Адаптер ROS 2](BOGOM-CONNECTORS/ROS2/README.md) читает описание суставов и показания датчиков. Управление физическими приводами отключено.
+- В оболочке macOS появились временный показ, редактирование формы, отмена и обратная связь при движении. Добавлены проверки сохранения опыта при перезапуске.
 
 ## [2.1.0-alpha.1](https://github.com/BogomSPB/BOGOM-OS/releases/tag/v2.1.0-alpha.1) · 2026-12-23
 

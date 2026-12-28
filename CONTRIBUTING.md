@@ -7,7 +7,15 @@
 | Проверка на своём компьютере | [Запустить CORE и сообщить результат](https://github.com/BogomSPB/BOGOM-OS/issues/1) |
 | Python и 3D | [Проверить геометрию Text3D](https://github.com/BogomSPB/BOGOM-OS/issues/2) |
 | Swift, Metal и доступность | Описать один сценарий взаимодействия в [оболочке](BOGOM-APP/presence-macos) и предложить способ его проверки |
-| Документация и перевод | Сверить [английское руководство](README.md) с реальным запуском и прислать уточнение |
+| Документация и перевод | Сверить [английское руководство](CORE.md) с реальным запуском и прислать уточнение |
+
+### Исследователям и инженерам
+
+- [Обучение и память](https://github.com/BogomSPB/BOGOM-OS/issues/20) — предложите способ выявить смешение опыта разных тел после перезапуска.
+- [Робототехника](https://github.com/BogomSPB/BOGOM-OS/issues/14) — опишите кинематику руки, единицы измерения и допустимые диапазоны для симуляции.
+- [Зрение](https://github.com/BogomSPB/BOGOM-OS/issues/8) — проверьте, что наблюдение из одной виртуальной среды не принимается за наблюдение из другой.
+
+В комментарии к задаче достаточно указать, что хотите проверить, какие данные планируете использовать и какой результат ожидаете. Для идей, которые пока не стали задачами, есть [обсуждения](https://github.com/BogomSPB/BOGOM-OS/discussions).
 
 ## Предложить изменение
 
@@ -24,6 +32,8 @@
 - Присылайте только то, что вправе распространять на условиях [AGPL-3.0-only](LICENSE). Указывайте происхождение новых материалов.
 
 ## Join the project
+
+Researchers and robotics engineers can start with [memory isolation](https://github.com/BogomSPB/BOGOM-OS/issues/20), [robot arm kinematics](https://github.com/BogomSPB/BOGOM-OS/issues/14) or [vision across environments](https://github.com/BogomSPB/BOGOM-OS/issues/8). In the issue, describe the question, the data you plan to use and the result you expect.
 
 We welcome first-time contributors. Try the [offline check](https://github.com/BogomSPB/BOGOM-OS/issues/1) or [write a headless geometry test](https://github.com/BogomSPB/BOGOM-OS/issues/2). You can comment in English or Russian.
 

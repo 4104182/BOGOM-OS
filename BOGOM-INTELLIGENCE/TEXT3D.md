@@ -14,8 +14,6 @@ Use the Russian column as input to `assemble()`. The English column explains eac
 | `замок с тремя башнями` | castle with three towers | 7 |
 | `ракету с четырьмя стабилизаторами` | rocket with four stabilizers | 12 |
 
-![Text3D projections / Проекции Text3D](../docs/assets/text3d.png)
-
 ## Try it / Проверка
 
 From the repository root on `main` / Из корня репозитория в ветке `main`

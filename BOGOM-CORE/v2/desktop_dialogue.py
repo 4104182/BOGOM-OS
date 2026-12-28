@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 import json
 import text3d
+import form_reasoning as reason
 import re
 from motion_policy import NAMES,choose
 from appearance import STUDIES, REST, frame
@@ -20,7 +21,7 @@ GEOMETRY = {s.object_form: s.geometry for s in STUDIES if s.object_form}
 HELP = "«Покажи робопса» — показ на 12 секунд, «Останься» — оставить форму. Напишите «Создай робота с крыльями», «Сохрани модель», «Запомни форму как Миро», «Стань птицей», «Превратись в волка», «Стань пауком» или «Стань осьминогом». Ещё есть цветок, фонарь и ракушка. Команды «Покажи скелет», «Покажи опыт», «Покажи интеллект», «Замри», «Продолжай» и «Вернись»."
 GEOMETRY["octopus"] = GEOMETRY["spider"] = GEOMETRY["wolf"] = GEOMETRY["generated"] = REST
 # Название и уточнения сохраняем целиком. Короткие команды не должны поглощать составные.
-SHAPE = re.compile(r"^(?:(?:привет|богом|ядро|пожалуйста|давай|теперь|сейчас|а|ну|можешь|ты|тогда|снова|хочу чтобы ты|прошу тебя) )*"
+SHAPE = re.compile(r"^(?:(?:привет|(?:bogom|богом)|ядро|пожалуйста|давай|теперь|сейчас|а|ну|можешь|ты|тогда|снова|хочу чтобы ты|прошу тебя) )*"
     r"(?:превратись|превратиться|превращайся|преврати себя|преврати меня|становись|стань|стать|обернись|соберись|прими (?:форму|облик|образ)|изобрази|нарисуй|покажи|показать|создай|сделай|построй|смоделируй|сгенерируй|собери|хочу увидеть)"
     r"(?: (?:мне|пожалуйста|себя|из частиц|в виде|теперь|в|во))* (.+)$")
 def target(text):
@@ -98,6 +99,7 @@ class Dialogue:
         self.now=0
         self.motor=motor
         self.storage=Path.home()/"Library/Application Support/BOGOM/Text3D"
+        self.confirmed_shapes = []
         self.reset()
         self.last = None
         self.reply = None
@@ -156,6 +158,7 @@ class Dialogue:
                     self.joints = request.get("joints")
                     self.cloud, self.subject = self.pending
                     self.program=self.building
+                    reason.remember(self,self.subject,self.program)
                     self.pending = None
                     self.form, self.angle = "generated", 0.
                     self.behavior = choose(self.form,self.subject,request.get("behavior"))
@@ -203,10 +206,34 @@ class Dialogue:
         return self.reply
 
     def command(self, raw):
+        brain=getattr(self,'intelligence',None)
+        if brain and hasattr(brain,'comparison_dialogue'):
+            answer=brain.comparison_dialogue(raw)
+            if answer is not None:
+                return answer
         result = calculate(raw)
         if result:
             return result
         text = " ".join(re.findall(r"[\w]+",raw.casefold().replace("ё","е")))
+        if text in ("забудь разговор","очисти чат","очистить чат"):
+            self.confirmed_shapes.clear()
+            reason.proportions.cache_clear()
+            return "Контекст сравнения очищен. Сохранённые модели и опыт остались на диске."
+        if any(c in raw for c in ('«','»','"','“','”')) or ('?' in raw and re.search(r"\b(?:покажи|стань|сделай|превратись|создай|отмени|останься)\b",text)):
+            return "Форму не меняю. Для действия нужна прямая команда."
+        try:
+            answer=reason.query(self,text)
+            if answer:return answer
+            if text in ("сравни их","чем они отличаются","в чем разница между ними"):
+                if len(self.confirmed_shapes)<2:return "Сначала покажи две объёмные модели по очереди."
+                return " ".join(f"«{name}». "+reason.describe(plan) for name,plan in self.confirmed_shapes)
+            replay=reason.select(self,text)
+            if isinstance(replay,str):return replay
+            if replay:
+                self.wanted,self.edit=replay
+                return None
+        except (ValueError, KeyError, TypeError, IndexError, OverflowError):
+            return "Для сравнения нужна корректная объёмная модель."
         if self.preview and text in ("останься","останься таким","останься такой","оставь эту форму","стань им","стань ей"):
             self.commit_pose(False)
             return "Остаюсь в этой форме."
@@ -255,10 +282,14 @@ class Dialogue:
             except FileExistsError:return "Имя уже занято. Выберите другое."
             except (ValueError,OSError):return "Не удалось сохранить форму. Проверьте имя."
             return "Запомнил форму. Напишите «Создай "+remember[1]+"»."
+        brain=getattr(self,'intelligence',None)
+        if brain and hasattr(brain,'experiment_dialogue'):
+            response=brain.experiment_dialogue(raw,text)
+            if response:return response
         if self.particles:
             body=self.particles.answer(text,self.now)
             if body:return body
-        if re.fullmatch(r"(?:привет|здравствуй(?:те)?|добрый (?:день|вечер)|доброе утро)(?: ядро| богом)?",text):
+        if re.fullmatch(r"(?:привет|здравствуй(?:те)?|добрый (?:день|вечер)|доброе утро)(?: ядро| (?:bogom|богом))?",text):
             return "Привет! Я здесь. О чём поговорим?"
         if re.fullmatch(r"(?:покажи )?(?:статус(?: ядра)?|состояние ядра|как работает ядро|проверь ядро)",text):
             return status()
@@ -266,12 +297,16 @@ class Dialogue:
             return HELP
         if re.search(r"\b(?:не|никогда|зачем|почему|объясни|расскажи|напиши|придумай|цитирую|если)\b", text):
             return None
-        t = re.sub(r"\b(?:богом|ядро|пожалуйста|давай|теперь|сейчас|а|ну|мне|можешь|ты|тогда|снова|хочу|увидеть|и)\b"," ",text)
+        t = re.sub(r"\b(?:(?:bogom|богом)|ядро|пожалуйста|давай|теперь|сейчас|а|ну|мне|можешь|ты|тогда|снова|хочу|увидеть|и)\b"," ",text)
         t = " ".join(t.split())
         if re.fullmatch(r"(?:вернись|вернись обратно|вернись (?:в|к) (?:исходную форму|исходной форме|себе)|вернись в|обратно|верни (?:ядро|исходную форму|обычный вид)|стань собой|стань ядром|превратись в|превратись обратно|исходная форма|сброс|домой|верни|обычный вид|ядро)", t) or text=="ядро":
             self.reset()
             return "Возвращаюсь к исходной форме."
         brain=getattr(self,"intelligence",None)
+        if brain and t in ("что узнал о предметах","что ты узнал о предметах","чему научился на стенде",
+                           "что измерил на стенде","покажи опыт захвата","что узнало о предметах",
+                           "что узнал на стенде","что знаешь о предметах на стенде"):
+            return brain.object_report()
         if brain and t in ("покажи данные noaa","обнови данные noaa"):
             return brain.external(t.startswith("обнови"))
         if brain and t in ("покажи интеллект","покажи прогноз","прогноз","статус интеллекта","как учишься","чему научилось ядро","покажи обучение","bogom intelligence"):

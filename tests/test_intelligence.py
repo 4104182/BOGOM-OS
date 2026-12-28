@@ -35,7 +35,7 @@ class TestIntelligence(unittest.TestCase):
     def open(self,core=None):
         self.agent=bi.Intelligence(self.directory,self.library,core=core)
         self.assertIsNone(self.agent.error)
-        self.addCleanup(self.agent.db.close)
+        self.addCleanup(self.agent.close)
 
     def send(self,i,form="self",paused=False):
         self.agent.observe(i,float(i),form,self.motor,self.particles,None,paused)
@@ -94,6 +94,18 @@ class TestIntelligence(unittest.TestCase):
         panel.write_text("{}")
         self.send(2)
         self.assertEqual(self.agent.phase,"waiting_core")
+
+    def test_close_joins_learning(self):
+        self.open(core=self.directory)
+        self.agent.phase="learning"
+        goals=self.agent.goals
+        goals.tick(force=True)
+        worker=goals.worker
+        self.agent.close()
+        self.assertFalse(worker.is_alive())
+        self.assertIsNone(self.agent.db)
+        goals.tick(force=True)
+        self.assertIs(goals.worker,worker)
 
     def test_partial_data_not_allowed(self):
         self.open()

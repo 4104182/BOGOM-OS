@@ -20,7 +20,7 @@ mkdir -p "$resources/src/BOGOM-MOTION"
 cp "$tree/BOGOM-MOTION/"{desktop_motor,body_skills}.py "$resources/src/BOGOM-MOTION/"
 /usr/bin/python3 -IB "$here/geometry.py" "$resources"
 cp "$here/Presence.metal" "$resources/"
-cp "$tree/BOGOM-CORE/v2/"{particle_body,motion_policy,appearance,core_version,desktop_dialogue,desktop_presence,presence_budget}.py "$resources/src/BOGOM-CORE/v2/"
+cp "$tree/BOGOM-CORE/v2/"{particle_body,motion_policy,appearance,core_version,desktop_dialogue,form_reasoning,desktop_presence,presence_budget}.py "$resources/src/BOGOM-CORE/v2/"
 intel="$tree/BOGOM-INTELLIGENCE"
 mkdir -p "$contents/Frameworks"
 bash "$intel/build.sh" "$contents/Frameworks/intelligence.dylib"
@@ -30,7 +30,8 @@ cell="$intel/../BOGOM-ADAPT/cell"
 c++ -std=c++17 -O3 "$cell/worker.cpp" -o "$contents/Helpers/cell-worker"
 codesign --force --sign - "$contents/Helpers/cell-worker"
 cp "$cell/"{learner,feed}.py "$resources/src/BOGOM-CORE/v2/"
-cp "$intel/"{intelligence,prior,external,body_language}.py "$resources/src/BOGOM-CORE/v2/"
+cp "$intel/"{intelligence,prior,external,body_language,object_learning,object_experience,object_profiles,physical_prediction,causal_study,experiment_memory,experiment_fixture,experiment_dialogue,contact_transfer,physical_concepts,concept_memory,concept_dialogue,body_discovery,body_memory,body_fixture,body_dialogue,load_evidence,response_law,world_model,world_session,world_fixture,world_memory,world_dialogue,desktop_prediction,plan_evidence,mental_trials,deliberation,risk_fixture,thought_dialogue,knowledge_search,contact_inquiry,inquiry_fixture,inquiry_memory,inquiry_dialogue,curriculum,learning_bench,curriculum_memory,learning_goals,skill_composition,skill_bench,long_term,horizon_dialogue,skill_synthesis,skill_exam,skill_library,created_dialogue,portable_policy,transfer_library,transfer_bench,transfer_dialogue,sensor_trust,sensor_session,sensor_bench,probe_search,probe_session,probe_bench,freshness,fresh_bench,knowledge_revision,revision_bench,reasoning_search,reasoning_bench,reasoning_memory,comparison_language,comparison_dialogue,comparison_bench,comparison_cycle}.py "$resources/src/BOGOM-CORE/v2/"
+cp "$tree/BOGOM-MEMORY/v2/object_memory.py" "$tree/BOGOM-CORE/v2/object_handling.py" "$resources/src/BOGOM-CORE/v2/"
 cp "$intel/gpu/text3d/"{vocabulary.py,decoder.py,recipes.py,robot_shapes.py,text3d.py,solids.py,text3d.bin,profiles.json} "$resources/src/BOGOM-CORE/v2/"
 helper="$contents/Helpers/BOGOMDesktop.app"
 mkdir -p "$helper/Contents/MacOS"
@@ -38,14 +39,14 @@ cp "$contents/MacOS/Presence" "$helper/Contents/MacOS/BOGOMDesktop"
 /usr/bin/python3 - "$contents/Info.plist" "$helper/Contents/Info.plist" <<'PY'
 import plistlib,sys
 with open(sys.argv[1],"xb") as f:
-    plistlib.dump({"CFBundleIdentifier":"ru.bogom.presence","CFBundleName":"Образ Богома",
-      "CFBundleDisplayName":"Образ Богома","CFBundleExecutable":"Presence","CFBundlePackageType":"APPL",
-      "CFBundleShortVersionString":"2.1.0","CFBundleVersion":"1","BOGOMRelease":"2.1.0-alpha.1",
+    plistlib.dump({"CFBundleIdentifier":"ru.bogom.presence","CFBundleName":"Образ BOGOM",
+      "CFBundleDisplayName":"Образ BOGOM","CFBundleExecutable":"Presence","CFBundlePackageType":"APPL",
+      "CFBundleShortVersionString":"2.1.0","CFBundleVersion":"36","BOGOMRelease":"2.1.0-alpha.3",
       "LSMinimumSystemVersion":"14.0","NSHighResolutionCapable":True},f)
 with open(sys.argv[2],"xb") as f:
     plistlib.dump({"CFBundleIdentifier":"ru.bogom.presence.desktop","CFBundleName":"BOGOM Desktop",
       "CFBundleExecutable":"BOGOMDesktop","CFBundlePackageType":"APPL","LSUIElement":True,
-      "CFBundleShortVersionString":"2.1.0","CFBundleVersion":"1","BOGOMRelease":"2.1.0-alpha.1",
+      "CFBundleShortVersionString":"2.1.0","CFBundleVersion":"36","BOGOMRelease":"2.1.0-alpha.3",
       "LSMinimumSystemVersion":"14.0","NSHighResolutionCapable":True},f)
 PY
 codesign --force --sign - "$helper"

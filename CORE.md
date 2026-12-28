@@ -1,4 +1,4 @@
-# BOGOM CORE 2.1.0-alpha.1 · neutral runtime
+# BOGOM CORE 2.1.0-alpha.3 · neutral runtime
 
 [Русский](CORE.ru.md) · [License](LICENSE) · [Tests](tests/test_neutral_boot.py)
 
@@ -6,16 +6,34 @@ CORE runs independently. CORE needs no profile, SOUL or model weights. Text3D we
 
 ## Start
 
-Extract the ZIP into an empty directory. From the directory containing this file, run
+Use the repository root from the [current `main` ZIP](https://github.com/BogomSPB/BOGOM-OS/archive/refs/heads/main.zip). The commands below refer to the development build. For a [published release](https://github.com/BogomSPB/BOGOM-OS/releases), use the guide included in its versioned ZIP.
+
+Extract the ZIP into an empty directory. Run these commands from the directory containing this file.
 
 ```sh
 python3 -E -s -S -B BOGOM-CORE/v2/corectl.py status
 python3 -E -s -S -B BOGOM-CORE/v2/local_core.py
 ```
 
-The status JSON should show `core_release` as `2.1.0-alpha.1`, `mode` as `ready` and `identity` as `neutral`. The protocol version in `core_version` is 2. Vision, motion, local text and network sync are optional and can be unavailable.
+The status JSON should show `core_release` as `2.1.0-alpha.3`, `mode` as `ready` and `identity` as `neutral`. The protocol version in `core_version` is 2. Vision, motion, local text and network sync are optional and can be unavailable.
 
 The second command opens a temporary installation twice. Expect `new_boot` and `durable_receipt.replayed` to be true. The same request reads a saved receipt after the restart. The value of `personal_profile` stays `not_opened`. The demo removes its temporary files on normal exit.
+
+## Compare three virtual samples
+
+From the full source tree, run the [comparison](tools/compare_samples.py) to find which sample compresses the least under load. Each run starts with an empty journal and learns on the CPU.
+
+```sh
+python3 -IB tools/compare_samples.py --count 3 --criterion compression
+```
+
+BOGOM INTELLIGENCE records its predictions before the simulated grippers measure the samples. The program checks that the journal can be reopened, removes the temporary data and prints a JSON report.
+
+- `verified` means the predicted choice agrees with the checks. The `choice` index starts at zero.
+- `defer` means the core withheld its choice. Read `reason` for the cause. The initial `proposal` can still be present.
+- `hardware` and `command_ready` stay `false`. This exercise uses simulated contact only.
+
+Try `--criterion shift` for sideways motion or `--count 2` for a pair. Run `python3 -IB tools/compare_samples.py --help` for all options.
 
 ## Test and rebuild
 
@@ -26,8 +44,28 @@ python3 -E -s -S -B BOGOM-CORE/v2/build_neutral.py ../core-build
 
 The four tests run a freshly built archive. They cover normal startup, a missing required capability, restart, receipt replay, two service launches on private pipes and denial of a personal session when its runtime is unavailable. No system service is installed.
 
-Choose an unused path for core-build. The builder writes a 47-file source.zip, manifest.json and pin.txt with the manifest SHA-256. The original build reproduced on macOS and Linux ARM64. Compare checksums with an independently trusted copy. The standalone core archive has no separate signature.
+Choose an unused path for `core-build`. The builder writes `source.zip`, `manifest.json` and `pin.txt`. The pin is the SHA-256 digest of the manifest. This standalone CORE archive has no separate signature. Keep the full source tree for the comparison and desktop examples.
 
 The example does not upgrade an existing installation. Close the demo to stop it. Save any local edits separately. Return to an older version in its original directory. Optional functions such as encrypted calendar storage or release signature verification have additional dependencies. This kit does not verify physical devices, service registration at boot or long-term reliability.
+
+### Project tests and desktop
+
+Run the two test suites from the repository root. Local learning tests require a C++17 compiler. Install NumPy for the optional numeric checks in TOUCH.
+
+```sh
+python3 -I -B -m unittest discover -s tests
+python3 -I -B -m unittest discover -s BOGOM-TOUCH
+```
+
+On macOS 14+ with Metal and Xcode Command Line Tools, build the desktop and run the checks in a temporary directory.
+
+```sh
+root="$PWD"
+work=$(mktemp -d)
+bash BOGOM-APP/presence-macos/build.sh "$work/BOGOM.app"
+cd "$work"
+python3 -I -B "$root/tools/macos/test_bundle.py" "$work/BOGOM.app"
+python3 -I -B "$root/tools/macos/test_shapes.py" "$work/BOGOM.app"
+```
 
 Source license AGPL-3.0-only. Copyright © 2026 Andrey Kuznetsov (Bogom) and contributors.
