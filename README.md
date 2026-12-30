@@ -9,7 +9,7 @@
 
 ## One core. Many bodies.
 
-**BOGOM OS** is an open-source AI system for experiments with simulated robots. We study which observations remain useful when the core switches to a different device and which measurements it needs to repeat.
+**BOGOM OS** is an open-source AI system for robots and virtual avatars. We study what the core can reuse when it switches bodies and what it needs to check again. The current alpha tests these ideas in simulation.
 
 ### When does the core have enough evidence to decide?
 
