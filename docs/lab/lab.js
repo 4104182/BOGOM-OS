@@ -57,8 +57,8 @@
     const units = tr(' mm',' мм');
     const names = document.querySelectorAll('.sample-names span');
     const heading = compression
-      ? tr('Which sample compresses least?', 'Какой образец сожмётся меньше?')
-      : tr('Which sample shifts least?', 'Какой образец меньше сдвинется вбок?');
+      ? tr('Which sample compresses the least?', 'Какой образец сжимается меньше всего?')
+      : tr('Which sample moves the least sideways?', 'Какой образец меньше всего смещается вбок?');
     headings.textContent = heading;
     for (const button of buttons) {
       button.setAttribute('aria-pressed',String(button.dataset.trial===trial));
@@ -70,13 +70,13 @@
       $('#clouds').children[i].classList.toggle('selected',i===winner);
     }
     $('#answer').textContent = verified
-      ? tr('Sample 3 confirmed', 'Выбран образец 3')
+      ? tr('Sample 3 selected', 'Выбран образец № 3')
       : tr('Decision deferred', 'Решение отложено');
     $('#why').textContent = verified
-      ? tr('All three grippers confirmed the prediction. Sample 3 compressed the least in both control readings.',
-           'Все три захвата подтвердили прогноз. В обеих сериях измерений третий образец сжался меньше остальных.')
-      : tr('Samples 2 and 3 moved by almost the same amount. The gap was too small for the core to pick one.',
-           'Второй и третий образцы сдвинулись почти одинаково. Разница слишком мала, чтобы ядро могло выбрать один из них.');
+      ? tr('Sample 3 compressed the least in all six checks. The gap between the two lowest values exceeded 0.030 mm for every gripper.',
+           'Во всех шести проверках меньше всего сжался третий образец. У каждого захвата разница между двумя наименьшими значениями превысила 0,030 мм.')
+      : tr('The difference between samples 2 and 3 was less than 0.0003 mm in every check. The decision rule requires a difference greater than 0.010 mm.',
+           'Разница между образцами № 2 и № 3 во всех проверках меньше 0,0003 мм. Для выбора она должна превышать 0,010 мм.');
     $('#readings caption').textContent = heading + ' ' + selector.selectedOptions[0].textContent + units;
     const gaps = [];
     for (const [k, line] of [...$('#readings tbody').rows].entries()) {
@@ -92,10 +92,10 @@
     const gapLabel = document.createElement('span');
     const separator = document.createElement('span');
     const marginLabel = document.createElement('span');
-    gapLabel.textContent = tr('Smallest gap ', 'Мин. разрыв ') + number(gap,5) + units;
+    gapLabel.textContent = tr('Smallest gap ', 'Мин. разница ') + number(gap,5) + units;
     separator.className = 'sep';
     separator.textContent = '  ·  ';
-    marginLabel.textContent = tr('Required > ', 'Нужно > ') + number(run.margin_mm,3) + units;
+    marginLabel.textContent = tr('Required > ', 'Требуется > ') + number(run.margin_mm,3) + units;
     $('#gap').replaceChildren(gapLabel,separator,marginLabel);
   }
 
@@ -143,7 +143,7 @@
         clearTimeout(reset);
         try {
           await navigator.clipboard.writeText(code);
-          copy.textContent = feedback.textContent = tr('Copied','Готово');
+          copy.textContent = feedback.textContent = tr('Copied','Скопировано');
         } catch {
           const range = document.createRange();
           range.selectNodeContents(block.querySelector('code'));

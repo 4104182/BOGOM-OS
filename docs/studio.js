@@ -166,11 +166,11 @@ function translate(){
   canvas.setAttribute('aria-label',tr('3D model. Drag or use arrow keys to rotate.','3D-модель. Вращайте пальцем, мышью или стрелками.'));
   $('#modules').replaceChildren();
   for(const [en,r,names] of [
-    ['Runtime','Запуск','CORE CONNECTORS PACKAGES'],
-    ['Experience','Опыт','ADAPT INTELLIGENCE MEMORY'],
+    ['Runtime','Среда выполнения','CORE CONNECTORS PACKAGES'],
+    ['Learning and memory','Обучение и память','ADAPT INTELLIGENCE MEMORY'],
     ['Virtual body','Виртуальное тело','APP MOTION'],
     ['Perception','Восприятие','VISION VOICE TOUCH'],
-    ['Actions','Действия','TEXT LOGIC SKILLS']]){
+    ['Language and actions','Язык и действия','TEXT LOGIC SKILLS']]){
     const row=document.createElement('div'),label=document.createElement('span');
     row.className='row';label.textContent=tr(en,r);row.append(label);
     for(const n of names.split(' ')){
@@ -186,7 +186,7 @@ function translate(){
     for(const [n,hits] of data.learning.samples){
       const bar=document.createElement('div');
       bar.style.setProperty('--score',100*hits/n+'%');
-      bar.textContent=hits+' / '+n+tr(' correct',' точных прогнозов');
+      bar.textContent=hits+' / '+n+tr(' correct predictions',' верных прогнозов');
       $('#scores').append(bar);
     }
   }
@@ -236,6 +236,6 @@ if(navigator.clipboard?.writeText){
     } catch {
       copyEmail.textContent=tr('Copy the address manually','Скопируйте адрес вручную');
     }
-    labelTimer=setTimeout(()=>{copyEmail.textContent=tr('Copy email','Скопировать адрес')},2500);
+    labelTimer=setTimeout(()=>{copyEmail.textContent=tr('Copy email','Скопировать email')},2500);
   };
 }

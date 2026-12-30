@@ -2,15 +2,15 @@
 (()=>{
 let record, step=0, subject='bird', joint=13;
 const messages=[
-  ['Attach avatar','Подключить аватара','A new session starts with no verified camera frame.','Начинается новая сессия. Подтверждённого кадра ещё нет.'],
-  ['Learn the pixel order','Определить порядок каналов','A calibration frame reveals BGR. This is a simulated camera.','На калибровочном кадре ядро определило порядок BGR. Камера виртуальная.'],
-  ['Write to memory','Записать в память','The pilot stores a test fact about a cup. It does not recognize objects in an image.','Стенд записал тестовый факт о чашке на виртуальном столе. Распознавание объектов здесь не используется.'],
-  ['Turn right','Повернуть направо','The scene marker changes from red to blue. CORE confirms the turn.','Метка сцены меняется с красной на синюю. CORE подтверждает поворот.'],
-  ['Turn left','Повернуть налево','The scene marker returns to red. Both turns were confirmed.','Метка снова красная. Оба поворота подтверждены.'],
-  ['Switch to vacuum','Перейти к пылесосу','The session changes. The cup location is still linked to the avatar’s world.','Сессия сменилась. Запись о чашке остаётся в памяти мира аватара.'],
-  ['Turn refused','Поворот отклонён','We sent the same turn again. This body has no avatar room, so CORE denies the request.','Повторяем команду. У этого тела нет доступа к комнате аватара, поэтому CORE отклоняет поворот.'],
-  ['Return to avatar','Вернуться к аватару','CORE recalls the cup location. The returning avatar starts a fresh session without a verified frame.','Ядро помнит, где была чашка. Аватар начинает новую сессию без подтверждённого кадра.'],
-  ['Verify a fresh frame','Проверить новый кадр','The stored BGR rule passes a new check. The old frame was never carried over.','Сохранённое правило BGR прошло повторную проверку на новом кадре. Старый кадр не переносился.']
+  ["Connect the avatar", "Подключение аватара", "A new session starts. The virtual camera has yet to supply a verified frame.", "Начинается новая сессия. Кадр виртуальной камеры ещё не проверен."],
+  ["Calibrate the camera", "Калибровка камеры", "The core uses a calibration frame to identify the order of the colour channels as blue, green, red (BGR).", "По калибровочному кадру ядро определяет порядок цветовых каналов BGR — синий, зелёный, красный."],
+  ["Save an observation", "Сохранение наблюдения", "The test supplies a known object location. The core records it in last_seen. This step does not test image recognition.", "Стенд передаёт готовые сведения о положении объекта. Ядро сохраняет их в поле last_seen. Распознавание объектов на этом шаге не проверяется."],
+  ["Verify the right turn", "Проверка поворота направо", "The scene marker changes from red to blue. The core uses this change to confirm the turn.", "Метка в виртуальной сцене меняет цвет с красного на синий. По этому изменению ядро подтверждает поворот."],
+  ["Verify the return turn", "Проверка обратного поворота", "Turning left restores the red marker. The core has now confirmed both turns.", "После поворота налево метка снова становится красной. Оба поворота подтверждены."],
+  ["Switch devices", "Смена устройства", "The new device starts a separate session. The earlier observation remains in the log, but the previous frame is no longer valid.", "Для другого устройства открывается новая сессия. Предыдущее наблюдение остаётся в журнале. Кадр из прошлой сессии больше не действует."],
+  ["Reject the previous command", "Отклонение команды", "The test sends the same right turn directly. The new device has no access to the original virtual scene, so the core rejects the command.", "Стенд напрямую повторяет команду с шага 4. У нового устройства нет доступа к исходной виртуальной сцене. Ядро отклоняет команду."],
+  ["Reconnect the avatar", "Повторное подключение аватара", "The stored location is still available. The new session requires a fresh camera frame.", "Запись о положении объекта сохранилась. Для новой сессии нужен новый кадр камеры."],
+  ["Recheck the camera format", "Повторная проверка формата", "The core checks the saved BGR channel order against a new frame. The adapter reports revalidated.", "Ядро проверяет сохранённый порядок каналов BGR по новому кадру. Адаптер подтверждает формат и возвращает статус revalidated."]
 ];
 function row(el,label,value) {
   const box=document.createElement('div'),em=document.createElement('em');
@@ -33,14 +33,14 @@ function command(){
   $('#wire').textContent='> '+item.command+'\n'+JSON.stringify(item.reply,null,2);
   $('#memory').replaceChildren();
   row($('#memory'),tr('Body · session','Тело · сессия'),state.body+' / '+state.session);
-  row($('#memory'),tr('Stored fact','Память'),state.last_seen||'—');
+  row($('#memory'),tr('Last recorded location','Последнее положение объекта'),state.last_seen||'—');
   row($('#memory'),tr('Frame verified','Кадр проверен'),state.frame_verified?tr('yes','да'):tr('no','нет'));
   $('#back').disabled=step===0;
   $('#forth').textContent=step===8?tr('Replay ↻','К началу ↻'):tr('Next step →','Следующий шаг →');
   $('#compare').replaceChildren();
   for(const key of ['control','switch']){
     const run=record[key];
-    row($('#compare'),key==='control'?tr('Same body','Одно тело'):tr('Handoff','Смена тела'),
+    row($('#compare'),key==='control'?tr('Same device','Без смены устройства'):tr('Device changed','Со сменой устройства'),
         run.turns.length+'/3 · '+run.stop+(run.remaining.length?' · '+tr('pending ','в очереди ')+run.remaining.join(' '):''));
   }
 }
@@ -79,8 +79,8 @@ function motor(){
   $('#stages').replaceChildren();
   errors.forEach((e,i)=>row($('#stages'),(i*120)+tr(' training frames',' кадров обучения'),e.toFixed(7)));
   $('#restore').textContent=restored?
-    tr('After training the wolf, we reopened the database. All bird coefficients, sampled poses and the final error matched.','После обучения волка заново открыли базу. У птицы совпали все коэффициенты, записанные позы и итоговая ошибка.') :
-    tr('The first block gives the biggest change. Later blocks can increase or decrease error.','Самое заметное изменение даёт первый блок. Дальше ошибка может как уменьшаться, так и расти.');
+    tr('After training the wolf model, we reopened the database. The bird model retained the same coefficients, recorded poses and final error.','После обучения модели волка мы заново открыли базу. У модели птицы совпали коэффициенты, записанные позы и итоговая ошибка.') :
+    tr('The largest reduction in error occurred in the first block. Later blocks did not always improve accuracy.','Сильнее всего ошибка снизилась после первого блока обучения. Последующие блоки не всегда повышали точность.');
   $('#joint').replaceChildren();
   body.roles.forEach((role,i)=>{
     if(i===0)return;
@@ -90,7 +90,7 @@ function motor(){
   $('#weights').replaceChildren();
   for(const i of [0,1])row($('#weights'),i?tr('Inertia','Инерция'):tr('Response','Отклик'),
       [body.plans[0],body.plans.at(-1)].map(p=>p[joint][i].toFixed(4)).join(' → '));
-  if(restored)row($('#weights'),tr('Reloaded frames','Возвращено кадров'),record.returnBird.frames);
+  if(restored)row($('#weights'),tr('Saved training frames','Кадров обучения в памяти'),record.returnBird.frames);
   draw();
 }
 $('#back').onclick=()=>{step=Math.max(0,step-1);command()};

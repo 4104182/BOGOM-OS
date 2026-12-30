@@ -6,7 +6,7 @@
 
 ## What survives a body switch?
 
-In the [virtual room](../tools/behavior), an avatar can turn. Switch to the vacuum and CORE checks the command again. The same request can be denied. The diagram shows two responsibilities. The room tests access to a body. The separate desktop example below tests learning from particle motion.
+The [virtual room test](../tools/behavior) checks what happens to a pending command when the active device changes. CORE checks whether the new device can perform the action in the current scene. The separate restart test below checks whether INTELLIGENCE can restore its learned state from disk.
 
 The desktop tracks observations by body. Its [event language](body_language.py) uses two signs. The first records how the cloud size changed, the second how the motion measure changed. For example, `+-` means the cloud grew while motion decreased. The predictor scores its previous guess before learning from the new observation.
 
@@ -27,7 +27,7 @@ The first process observes 1,101 synthetic frames, saves 1,100 transitions and e
 
 ## Опыт тела
 
-В [виртуальной комнате](../tools/behavior) аватар выполняет поворот. При переключении на пылесос CORE заново проверяет доступность команды и может отказать. Схема показывает две задачи. В комнате проверяем доступ к действиям тела. В отдельном примере для рабочего стола проверяем обучение на движении частиц.
+При [смене устройства](../tools/behavior) коннектор останавливает очередь. При прямой отправке той же команды CORE проверяет, доступно ли действие новому устройству в текущей сцене. Отдельный тест INTELLIGENCE показывает, как после перезапуска восстанавливается состояние модели.
 
 [Язык событий](body_language.py) описывает изменение тела двумя знаками. Первый показывает изменение размера облака, второй — изменение показателя движения. Например, `+-` означает, что облако выросло, а движение ослабло. Система оценивает предыдущий прогноз до того, как учтёт новое наблюдение.
 

@@ -2,7 +2,7 @@
 
 [Русский](CORE.ru.md) · [License](LICENSE) · [Tests](tests/test_neutral_boot.py)
 
-CORE runs independently. CORE needs no profile, SOUL or model weights. Text3D weights are bundled for the desktop. On macOS or Linux, startup and the local service exercise need CPython 3.12 with the standard SQLite and zlib modules. No pip packages, account, keys or network are needed.
+CORE runs without a personal profile, SOUL or model weights. The bundled Text3D weights are for the desktop app. To run CORE and check the local service, use macOS or Linux with CPython 3.12 and its standard SQLite and zlib modules. No additional Python packages, account, API keys or network connection are required.
 
 ## Start
 
@@ -23,7 +23,7 @@ The second command opens a temporary installation twice. Expect `new_boot` and `
 
 ## Compare three virtual samples
 
-From the full source tree, run the [comparison](tools/compare_samples.py) twice. Which sample compresses least under load? Which shifts least sideways? Each run starts with an empty journal and learns on the CPU.
+Run the [comparison](tools/compare_samples.py) twice from the root of the full source tree. The first run compares compression under load. The second compares sideways displacement for the same three samples. Both runs train on the CPU and start with an empty journal.
 
 ```sh
 python3 -IB tools/compare_samples.py --count 3 --criterion compression

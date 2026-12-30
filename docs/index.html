@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BOGOM OS — One core. Many bodies.</title>
-<meta name="description" content="Explore how an open-source AI learns on a local CPU, tests three virtual grippers and decides when to wait for more evidence.">
+<meta name="description" content="BOGOM OS is an open-source AI system for simulated robots. Reproduce the experiments locally on macOS or Linux with Python 3.12.">
 <meta property="og:image" content="https://bogomspb.github.io/BOGOM-OS/assets/social.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="BOGOM OS — One core. Many bodies.">
 <meta property="og:title" content="BOGOM OS — One core. Many bodies.">
-<meta property="og:description" content="Compare a prediction with two measurements from each virtual gripper. Change the question to see why BOGOM OS defers its choice.">
+<meta property="og:description" content="Compare predictions with measurements from three virtual grippers. See why the same samples lead to different decisions for compression and sideways displacement.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#03050B">
 <link rel="icon" href="assets/favicon.ico" sizes="16x16 32x32 48x48 64x64 256x256">
@@ -21,14 +21,14 @@
 <link rel="stylesheet" href="assets/palette.css">
 <link rel="stylesheet" href="style.css?v=13">
 <link rel="stylesheet" href="lab/lab.css?v=1">
-<script defer src="studio.js?v=12"></script>
-<script defer src="behavior.js?v=6"></script>
-<script defer src="lab/lab.js?v=1"></script>
+<script defer src="studio.js?v=13"></script>
+<script defer src="behavior.js?v=7"></script>
+<script defer src="lab/lab.js?v=2"></script>
 </head>
 <body>
 <header><a class="brand" href="#top"><img src="assets/bogom-os.svg" width="200" height="38" alt="BOGOM OS"></a>
 <nav>
-<a href="#lab" data-ru="Опыт">Lab</a>
+<a href="#lab" data-ru="Эксперимент">Experiment</a>
 <a href="#start" data-ru="Запуск">Run</a>
 <a href="#collaborate" data-ru="Участие">Collaborate</a>
 <a href="#support" data-ru="Поддержать">Support</a>
@@ -40,12 +40,12 @@
 <div class="copy">
 <small>BOGOM OS　 /　 2.1.0-alpha.3</small>
 <h1><span data-ru="Одно ядро.">One core.</span><br><em data-ru="Разные тела.">Many bodies.</em></h1>
-<p data-ru="BOGOM OS — открытое ядро ИИ для виртуальных тел. Оно учится на вашем компьютере, проверяет прогнозы и откладывает решение, когда данных мало.">BOGOM OS is an open-source AI core for virtual bodies. It learns on your computer, tests predictions and holds off when the evidence is unclear.</p>
+<p data-ru="BOGOM OS — система ИИ с открытым исходным кодом для виртуальных роботов. Ядро учится на вашем компьютере, сверяет прогнозы с измерениями и откладывает решение, если данных недостаточно.">BOGOM OS is an open-source AI system for simulated robots. The core learns locally, checks predictions against measurements and defers decisions when the evidence is insufficient.</p>
 <div class="actions">
-<a class="primary" href="#lab" data-ru="Сравнить образцы ↓">Explore the lab ↓</a>
+<a class="primary" href="#lab" data-ru="Сравнить образцы ↓">Compare samples ↓</a>
 <a class="secondary" href="https://github.com/BogomSPB/BOGOM-OS/releases/download/v2.1.0-alpha.3/BOGOM-OS-2.1.0-alpha.3.zip" data-ru="Скачать alpha.3">Download alpha.3</a>
 </div>
-<div class="meta">macOS / Linux · Python 3.12 · <a href="https://github.com/BogomSPB/BOGOM-OS/tree/main" data-ru="Разработка ↗">Developer branch ↗</a></div>
+<div class="meta">macOS / Linux · Python 3.12 · <a href="https://github.com/BogomSPB/BOGOM-OS/tree/main" data-ru="Ветка разработки ↗">Development branch ↗</a></div>
 </div>
 <figure>
 <img id="wordmark" hidden src="assets/word.svg?v=3" alt="">
@@ -60,7 +60,7 @@
 <button data-key="dog" data-name="Robot dog" data-local="Робопёс" aria-label="Robot dog"><img src="assets/dog.png?v=3" alt=""></button>
 <button data-key="arm" data-name="Arm" data-local="Манипулятор" aria-label="Arm"><img src="assets/arm.png?v=3" alt=""></button>
 <button data-key="robot" data-name="Robot" data-local="Робот" aria-label="Robot"><img src="assets/robot.png?v=3" alt=""></button>
-<button data-key="avatar" data-name="Android avatar" data-local="Девушка-андроид" aria-label="Avatar"><img src="assets/avatar.png?v=3" alt=""></button>
+<button data-key="avatar" data-name="Android avatar" data-local="Аватар" aria-label="Avatar"><img src="assets/avatar.png?v=3" alt=""></button>
 <button data-key="wolf" data-name="Wolf" data-local="Волк" aria-label="Wolf"><img src="assets/wolf.png?v=3" alt=""></button>
 <button data-key="rocket" data-name="Rocket" data-local="Ракета" aria-label="Rocket"><img src="assets/rocket.png?v=3" alt=""></button>
 <button data-key="castle" data-name="Castle" data-local="Замок" aria-label="Castle"><img src="assets/castle.png?v=3" alt=""></button>
@@ -72,19 +72,19 @@
 <small>01　 /　 BOGOM INTELLIGENCE　 <span data-ru="ЗАПИСЬ СИМУЛЯЦИИ">SIMULATION REPLAY</span></small>
 <div class="bench">
   <div class="question">
-    <h2 id="lab-heading" data-ru="Какой образец сожмётся меньше?">Which sample compresses least?</h2>
-    <p data-ru="Три виртуальных захвата проверяют одни и те же образцы. Ядро записывает прогноз до контрольных измерений. Сравните решения для сжатия и сдвига.">Three virtual grippers test the same samples. The core records its prediction before taking control measurements. Switch between compression and shift to compare decisions.</p>
+    <h2 id="lab-heading" data-ru="Какой образец сжимается меньше всего?">Which sample compresses the least?</h2>
+    <p data-ru="Три виртуальных захвата испытывают одни и те же образцы. Ядро прогнозирует сжатие и боковой сдвиг до начала контрольных измерений. Выберите показатель и сравните прогноз с результатами.">Three virtual grippers test the same samples. The core predicts compression and sideways displacement before taking measurements. Select a quantity to compare the predictions with the results.</p>
     <div id="criteria" role="group" aria-labelledby="lab-heading" hidden>
       <button type="button" data-trial="compression" data-ru="Сжатие" aria-pressed="true">Compression</button>
       <button type="button" data-trial="shift" data-ru="Боковой сдвиг" aria-pressed="false">Sideways shift</button>
     </div>
     <div id="verdict" aria-live="polite" aria-atomic="true">
-      <h3 id="answer" data-ru="Ядро выбрало третий образец">The core picked sample 3</h3>
-      <p id="why" data-ru="По сжатию прогноз подтвердился у всех трёх захватов. При сравнении бокового сдвига ядро отложило решение.">All three grippers confirmed the compression prediction. The core deferred its decision on sideways shift.</p>
+      <h3 id="answer" data-ru="Выбран образец № 3">Sample 3 selected</h3>
+      <p id="why" data-ru="Во всех шести проверках меньше всего сжался третий образец. При сравнении бокового сдвига разница между образцами оказалась ниже порога выбора.">Sample 3 compressed the least in all six checks. For sideways displacement, the gap between the two lowest values fell below the decision threshold.</p>
     </div>
     <div class="actions lab-links">
-      <a href="#start" data-ru="Повторить у себя ↓">Run it locally ↓</a>
-      <a href="lab/alpha3.json" download data-ru="Данные опыта ↓">Replay data ↓</a>
+      <a href="#start" data-ru="Воспроизвести ↓">Run locally ↓</a>
+      <a href="lab/alpha3.json" download data-ru="Скачать данные ↓">Download data ↓</a>
     </div>
   </div>
   <div id="display" class="display">
@@ -110,16 +110,16 @@
       </table>
       <div id="gap" role="status"></div>
     </div>
-    <p id="replay-fallback" data-ru="Числа доступны в файле данных. Обе команды для запуска приведены ниже.">The replay data file contains the readings. Both commands are listed below.</p>
+    <p id="replay-fallback" data-ru="Измерения доступны в файле данных. Команды для воспроизведения приведены ниже.">The data file contains the measurements. The commands below reproduce the experiment.</p>
   </div>
 </div>
 <details id="method">
-  <summary data-ru="Как ядро делает выбор">How the core chooses</summary>
+  <summary data-ru="Как ядро принимает решение">How the core makes a decision</summary>
   <div class="method-copy">
-    <p data-ru="Захваты различаются устройством и распределением усилия. Выбор захвата в таблице меняет только видимые показания. Для решения нужны все три захвата, прогноз и две серии контрольных измерений.">The grippers distribute force differently. The selector only changes the readings on display. The decision uses all three grippers, the forecast and two sets of control measurements.</p>
-    <p data-ru="В каждой строке разрыв между двумя наименьшими значениями должен превышать 0,030 мм для сжатия и 0,010 мм для сдвига. Все проверки должны указывать на один образец. Ядро также сверяет происхождение показаний и точность прогноза. Числа в таблице округлены.">In every row the two lowest values must differ by more than 0.030 mm for compression or 0.010 mm for shift. All checks must agree on one sample. The core also checks the sources of the readings and the prediction errors. The table rounds the values for display.</p>
-    <p data-ru="Здесь показана запись открытого выпуска 2.1.0-alpha.3. Форма образцов построена по точкам симулятора. Сайт переключает результаты одной сцены. Обучение и измерения можно повторить на своём процессоре.">This replay uses public release 2.1.0-alpha.3. The sample shapes come from the simulator’s point clouds. The page switches between results from one recorded scene. Reproduce the training and measurements on your own CPU.</p>
-    <div class="actions"><a href="https://github.com/BogomSPB/BOGOM-OS/blob/v2.1.0-alpha.3/BOGOM-INTELLIGENCE/comparison_cycle.py" data-ru="Правило выбора ↗">Decision rule ↗</a><a href="https://github.com/BogomSPB/BOGOM-OS/blob/main/docs/lab/record.py" data-ru="Как получены данные ↗">Replay exporter ↗</a></div>
+    <p data-ru="Для каждого захвата можно посмотреть прогноз и две серии измерений. Переключатель меняет только данные на экране. При принятии решения ядро учитывает все три захвата.">For each gripper, you can inspect the prediction and two sets of measurements. The selector only changes what you see. The decision uses results from all three grippers.</p>
+    <p data-ru="В каждой строке сравниваются два наименьших значения. Разница должна превышать 0,030 мм для сжатия и 0,010 мм для сдвига. Прогноз и обе серии измерений у всех трёх захватов должны указывать на один образец. Ядро также проверяет источник данных и ошибку прогноза. В таблице значения округлены.">In each row, the two lowest values must differ by more than 0.030 mm for compression or 0.010 mm for displacement. The prediction and both sets of measurements must identify the same sample across all three grippers. The core also checks the data source and the prediction error. Displayed values are rounded.</p>
+    <p data-ru="Запись получена в BOGOM OS 2.1.0-alpha.3. Геометрия образцов построена по координатам из симулятора. Оба результата рассчитаны по данным одной сцены. Повторить эксперимент можно на процессоре, без видеокарты.">This recording comes from BOGOM OS 2.1.0-alpha.3. Sample geometry comes from the simulator’s point clouds. Both results use the same scene. You can reproduce the experiment on a CPU.</p>
+    <div class="actions"><a href="https://github.com/BogomSPB/BOGOM-OS/blob/v2.1.0-alpha.3/BOGOM-INTELLIGENCE/comparison_cycle.py" data-ru="Правило выбора ↗">Decision rule ↗</a><a href="https://github.com/BogomSPB/BOGOM-OS/blob/main/docs/lab/record.py" data-ru="Как получены данные ↗">How the data was recorded ↗</a></div>
   </div>
 </details>
 </section>
@@ -128,7 +128,7 @@
 <div class="split">
   <div>
     <h2 data-ru="Запуск без сети">Run offline</h2>
-    <p data-ru="Распакуйте ZIP и откройте в терминале папку BOGOM-OS с файлом versions.json. Для этих опытов нужны macOS или Linux и CPython 3.12. Профиль, ключи и видеокарта не требуются.">Extract the ZIP and open the BOGOM-OS folder containing versions.json in your terminal. Use macOS or Linux with CPython 3.12. These experiments run without an account, API keys or a GPU.</p>
+    <p data-ru="Для запуска нужны macOS или Linux и CPython 3.12. Распакуйте ZIP и откройте в терминале папку BOGOM-OS с файлом versions.json. Проверки работают без сети, учётной записи и ключей API.">Use macOS or Linux with CPython 3.12. Extract the ZIP and open the BOGOM-OS directory containing versions.json in your terminal. The checks run without a network connection, an account or API keys.</p>
     <div class="actions">
       <a class="primary" href="https://github.com/BogomSPB/BOGOM-OS/releases/download/v2.1.0-alpha.3/BOGOM-OS-2.1.0-alpha.3.zip" data-ru="Скачать alpha.3 ↓">Download alpha.3 ↓</a>
       <a href="https://github.com/BogomSPB/BOGOM-OS/releases/tag/v2.1.0-alpha.3" data-ru="Выпуск и SHA-256 ↗">Release and SHA-256 ↗</a>
@@ -137,20 +137,20 @@
   <div class="runbox">
     <h3 data-ru="Проверьте запуск">Check the core</h3>
     <pre><code>python3 -I -B tools/check.py</code></pre>
-    <p class="fine" data-ru="Ожидаемый ответ">Expected output</p>
+    <p class="fine" data-ru="Ожидаемая последняя строка">Expected final line</p>
     <code class="expected">BOGOM OS 2.1.0-alpha.3 OK 2</code>
-    <h3 data-ru="Повторите оба опыта">Repeat both trials</h3>
+    <h3 data-ru="Сравните сжатие и сдвиг">Compare compression and displacement</h3>
     <pre><code>python3 -IB tools/compare_samples.py <span>--count 3</span> <span>--criterion compression</span></code></pre>
     <pre><code>python3 -IB tools/compare_samples.py <span>--count 3</span> <span>--criterion shift</span></code></pre>
-    <p class="fine" data-ru="Каждая команда сравнения обучает ядро во временной папке и выводит JSON. В первом отчёте choice = 2 означает третий образец. Во втором choice = null и reason = uncertain означают, что выбор отложен.">Each comparison trains the core in a temporary folder and prints JSON. In the first report, choice = 2 means sample 3. In the second, choice = null and reason = uncertain mean the core deferred its choice.</p>
+    <p class="fine" data-ru="Каждый запуск начинается с обучения во временной папке. В первом отчёте JSON значение choice = 2 означает третий образец. Нумерация начинается с нуля. Во втором отчёте choice = null и reason = uncertain означают, что решение отложено.">Each run trains a model in a temporary directory. In the first JSON report, choice = 2 means the third sample because indexing starts at zero. In the second, choice = null and reason = uncertain indicate a deferred decision.</p>
     <a class="accent" href="https://github.com/BogomSPB/BOGOM-OS/issues/1" data-ru="Сообщить результат или ошибку ↗">Report a run or an error ↗</a>
   </div>
 </div>
 </section>
 <section id="experiment">
-<small>03　 /　 <span data-ru="ЗАПИСЬ ПРОЦЕССА CORE">CORE PROCESS REPLAY</span></small>
-<h2 data-ru="Что меняется вместе с телом?">What changes with the body?</h2>
-<p class="fine" data-ru="Выберите команду, чтобы увидеть записанный ответ CORE. Все устройства виртуальные. Сценарии доступны в ветке main.">Choose a command to inspect a recorded CORE response from simulated devices. The scripts are in the main branch.</p>
+<small>03　 /　 <span data-ru="ЖУРНАЛ КОМАНД CORE">CORE COMMAND LOG</span></small>
+<h2 data-ru="Что происходит с командой при смене устройства?">What happens to a command when the device changes?</h2>
+<p class="fine" data-ru="Сравните шаги 4 и 7. Ядро получает одну и ту же команду поворота до и после смены виртуального устройства. Для каждого шага доступна запись ответа CORE.">Steps 4 and 7 send the same turn command to different virtual devices. The available actions change with the device. Select a step to inspect the recorded CORE response.</p>
 <div id="probe" hidden>
 <div class="commands" id="commands" role="group" aria-label="CORE"></div>
 <div class="labpair">
@@ -162,16 +162,16 @@
 </div>
 <div><div class="state" id="memory"></div><pre id="wire"></pre></div>
 </div>
-<details open><summary data-ru="Сравнить две очереди команд">Compare two command queues</summary>
+<details open><summary data-ru="Выполнение очереди команд">Command queue results</summary>
 <div id="compare"></div>
-<p class="fine" data-ru="Без смены тела выполняются три поворота. При смене тела коннектор останавливает очередь после второго. На шаге 7 мы отправили третью команду напрямую, чтобы проверить ответ ядра.">In the switched run the connector stops the queue. In step 7 above we sent the turn directly to the fixture interface to check how CORE responds.</p>
+<p class="fine" data-ru="Без смены устройства выполнены все три команды. При смене устройства после второго поворота коннектор останавливает очередь. На шаге 7 показана отдельная проверка. Команду отправили напрямую, и ядро её отклонило.">All three turns complete in the control run. When the device changes after the second turn, the connector stops the queue. In a separate test, step 7 sends the command directly. The core rejects it.</p>
 </details>
 <div id="motion">
 <small>04　 /　 BOGOM MOTION</small>
-<h2 data-ru="Как меняется точность движения">Motion accuracy before and after training</h2>
-<p class="fine" data-ru="Траектория задана заранее. Контроллер оценивает отклик и инерцию каждого звена. Сравните ошибку положения на одном и том же двухсекундном движении до и после настройки.">The target motion is predefined. The controller estimates each joint’s response and inertia. Compare position errors on the same two seconds of motion before and after calibration.</p>
+<h2 data-ru="Точность движения до и после обучения">Motion accuracy before and after training</h2>
+<p class="fine" data-ru="Контроллер оценивает отклик и инерцию каждого звена. До и после обучения мы измеряем отклонение от заданной траектории на одном и том же двухсекундном участке. Обратная связь включена в обоих случаях.">The controller estimates the response and inertia of each segment. Before and after training, we measure the deviation from a target trajectory over the same two seconds. Feedback stays active in both runs.</p>
 <div class="commands" id="subjects" role="group" aria-label="BOGOM MOTION">
-<button data-body="bird" data-ru="Птица">Bird</button><button data-body="wolf" data-ru="Волк">Wolf</button><button data-body="returnBird" data-ru="Птица из сохранённых данных">Restored bird</button>
+<button data-body="bird" data-ru="Птица">Bird</button><button data-body="wolf" data-ru="Волк">Wolf</button><button data-body="returnBird" data-ru="Птица · из памяти">Bird · saved settings</button>
 </div>
 <div class="labpair">
 <div>
@@ -187,22 +187,23 @@
 <input type="range" min="0" max="40" value="12" id="scrub" aria-label="Time / Время">
 <output id="reading" for="scrub"></output>
 </div></div>
-<details><summary data-ru="Как измеряли и что сохранилось">Method and saved state</summary>
-<p class="fine" data-ru="Четыре блока по 120 кадров при 60 Гц. После каждого блока проверяем отдельный отрезок 10–12 с без передачи его результатов в обучение. Средняя ошибка — расстояние от конца звена до цели по всем звеньям и кадрам в единицах модели. График показывает отдельное звено через каждые 0,05 с по округлённым координатам. Для птицы повторно открываем базу после обучения волка.">Four blocks of 120 frames at 60 Hz. After each block a separate 10–12 s segment is evaluated without feeding it into training. The mean is endpoint distance across all segments and frames in model units. The plot samples one segment every 0.05 s using rounded coordinates. Bird settings are read back from disk after wolf training.</p>
+<details><summary data-ru="Методика измерений">Measurement method</summary>
+<p class="fine" data-ru="Обучение состоит из четырёх блоков по 120 кадров при 60 Гц. После каждого блока модель проходит отдельный участок траектории с 10-й по 12-ю секунду. Эти данные не используются для обучения. Для каждого звена измеряем расстояние от его конечной точки до цели в единицах модели. Среднее рассчитано по всем звеньям и кадрам. На графике показано одно звено с шагом 0,05 с по округлённым координатам.">Training consists of four blocks of 120 frames at 60 Hz. After each block, the model follows a separate segment from 10 to 12 seconds. These frames are excluded from training. We measure the distance from each segment endpoint to its target in model units and average over all segments and frames. The chart uses rounded coordinates for one segment at 0.05 s intervals.</p>
 </details>
 </div>
 </div>
 <p id="labstatus" role="status">…</p>
 <div class="actions"><a href="assets/behavior.json" download data-ru="Скачать измерения ↓">Download measurements ↓</a><a href="https://github.com/BogomSPB/BOGOM-OS/tree/main/tools/behavior" data-ru="Запустить у себя ↗">Run locally ↗</a></div>
-<div class="split learning"><h2 data-ru="Прогноз размера облака">Predicting cloud size</h2>
-<div><p data-ru="Мы повторяли 13 значений ширины виртуального облака и считали точные прогнозы. При повторном открытии базы восстановились оценки и примеры. Результат относится к этой последовательности.">We cycled through 13 particle cloud widths and counted correct predictions. A fresh predictor recovered scores and examples from disk. This test measures one repeating sequence only.</p>
-<div id="scores"></div><a href="https://github.com/BogomSPB/BOGOM-OS/blob/main/tools/learning_demo.py" data-ru="Воспроизвести на C++17 ↗">Reproduce with C++17 ↗</a></div></div>
+<div class="split learning"><h2 data-ru="Память после перезапуска">Memory after a restart</h2>
+<div><p data-ru="После загрузки модели в новом процессе все восемь контрольных прогнозов совпали с исходными.">A second process loaded the saved model and reproduced all eight test predictions.</p>
+<p data-ru="Диаграмма показывает результаты обучения до перезапуска. В симуляции циклически повторяются 13 значений ширины облака частиц. На каждом шаге модель прогнозирует одну из восьми категорий изменения размера.">The chart shows training results before the restart. The simulated particle cloud cycles through 13 widths. At each step, the model predicts which of eight categories the next size change will fall into.</p>
+<div id="scores"></div><a href="https://github.com/BogomSPB/BOGOM-OS/blob/main/tools/learning_demo.py" data-ru="Код проверки · Python и C++17 ↗">Test code · Python and C++17 ↗</a></div></div>
 </section>
 <section id="system">
 <small>05　 /　 BOGOM OS</small>
 <h2 data-ru="Как устроена система">Inside the system</h2>
 <div id="modules"></div>
-<p data-ru="В планах — физические роботы и приводы. Альфа работает внутри установленной ОС.">Physical robots and actuators are planned. This alpha runs on a host OS.</p>
+<p data-ru="Выпуск alpha.3 запускается в macOS или Linux. Все показанные испытания проходят в симуляции. Управление физическими приводами отключено.">Release alpha.3 runs on a host operating system. All experiments shown here use simulations. Physical actuation is disabled.</p>
 
 </section>
 <section id="collaborate">
@@ -210,24 +211,24 @@
 <h2 data-ru="Исследования и сотрудничество">Research and collaboration</h2>
 <div class="partners">
   <div>
-    <h3 data-ru="Проверьте результат">Reproduce the result</h3>
-    <p data-ru="Запустите альфу на другом компьютере. Укажите версию BOGOM OS, систему, процессор, версию Python и последнюю строку проверки. Уберите имена и пути.">Try the alpha on another machine. Share the release, OS, CPU architecture, Python version and final check line. Remove names and paths.</p>
+    <h3 data-ru="Проверка результатов">Reproduce the results</h3>
+    <p data-ru="Повторите сравнение на другом компьютере. Укажите версию BOGOM OS, операционную систему, архитектуру процессора, версию Python и результаты обоих запусков. Удалите личные данные из отчёта.">Repeat both comparisons on another computer. Include the release, OS, CPU architecture, Python version and both results. Remove personal information from the report.</p>
     <a href="https://github.com/BogomSPB/BOGOM-OS/issues/1" data-ru="Оставить отчёт ↗">Report a run ↗</a>
   </div>
   <div>
-    <h3 data-ru="Испытайте память">Test memory isolation</h3>
-    <p data-ru="Как проверить, что после перезапуска опыт одного тела не изменил прогноз другого? Предложите короткий тест с вымышленными данными.">Can one body’s history change another body’s prediction after a restart? Propose a small test using synthetic data.</p>
+    <h3 data-ru="Изоляция данных">Memory isolation</h3>
+    <p data-ru="Предложите тест на синтетических данных, который выявит, влияет ли история одного виртуального устройства на прогнозы для другого после перезапуска.">Design a test using synthetic data to detect whether the history of one virtual device affects predictions for another after a restart.</p>
     <a href="https://github.com/BogomSPB/BOGOM-OS/issues/20" data-ru="Предложить тест ↗">Propose a test ↗</a>
   </div>
   <div>
-    <h3 data-ru="Предложите механизм">Model a robot arm</h3>
-    <p data-ru="Для симуляции пригодятся открытая спецификация, число суставов, единицы и пределы движения. Оставьте приводы отключёнными.">Help model an arm from a public specification. Share its joint count, units and motion limits. Keep physical actuators disconnected.</p>
+    <h3 data-ru="Модель манипулятора">Robot arm model</h3>
+    <p data-ru="Предложите манипулятор для симуляции. Приложите открытую спецификацию с числом суставов, единицами измерения и диапазонами движения.">Suggest a robot arm to simulate. Include a public specification with the joint count, units and motion limits.</p>
     <a href="https://github.com/BogomSPB/BOGOM-OS/issues/14" data-ru="Описать механизм ↗">Describe an arm ↗</a>
   </div>
 </div>
 <div class="actions">
 <a href="https://github.com/BogomSPB/BOGOM-OS/contribute" data-ru="Первые задачи ↗">First issues ↗</a>
-<a href="https://github.com/BogomSPB/BOGOM-OS/discussions/18" data-ru="Предложить тело ↗">Suggest a body ↗</a>
+<a href="https://github.com/BogomSPB/BOGOM-OS/discussions/18" data-ru="Предложить устройство ↗">Suggest a device ↗</a>
 <a href="https://github.com/BogomSPB/BOGOM-OS/blob/main/ROADMAP.md" data-ru="План развития ↗">Roadmap ↗</a>
 </div>
 </section>
@@ -236,7 +237,7 @@
 <div class="split">
 <h2 id="support-title" data-ru="Поддержать BOGOM OS">Support BOGOM OS</h2>
 <div>
-<p data-ru="Пожертвования помогают оплачивать разработку открытого ядра, доступ к API и оборудование для обучения и испытаний.">Donations fund API access, hardware for training and testing, and development of BOGOM OS.</p>
+<p data-ru="Пожертвования помогают оплачивать разработку открытого ядра, доступ к API и оборудование для обучения и испытаний.">Donations help fund development of the open-source core, API access and equipment for training and testing.</p>
 <div class="methods">
 <a href="https://app.lava.top/bogom" target="_blank" rel="noopener noreferrer">
 <strong>Lava.top <span aria-hidden="true">↗</span></strong>
@@ -251,15 +252,15 @@
 <span class="fine">BTC · USDT · USDC · ETH · SOL · TRX · RLUSD</span>
 </a>
 </div>
-<p class="fine contact" data-ru="Лабораториям и компаниям предлагаем вместе повторить опыт на другом стенде или проверить новую модель захвата. Чтобы обсудить оборудование, время на GPU или финансирование этапа испытаний, напишите Андрею.">Labs and companies can help repeat the experiment on another setup or test a new gripper model. Email Andrey to discuss a joint test, hardware, GPU time or funding a specific round of experiments.</p>
+<p class="fine contact" data-ru="Приглашаем лаборатории и компании к совместным испытаниям BOGOM OS. Можно повторить эксперимент на вашем стенде или сравнить две модели захвата в симуляции.">We invite labs and companies to test BOGOM OS with us. We can repeat the experiment on your setup or compare two gripper designs in simulation.</p>
 <div class="sponsor-options">
-<a href="mailto:bogom@vk.com?subject=BOGOM%20OS%20-%20Gripper%20replication" data-ru="Совместный эксперимент ↗">Joint experiment ↗</a>
-<a href="mailto:bogom@vk.com?subject=BOGOM%20OS%20-%20GPU%20or%20hardware" data-ru="GPU или оборудование ↗">GPU or hardware ↗</a>
-<a href="mailto:bogom@vk.com?subject=BOGOM%20OS%20-%20Sponsor%20a%20test%20series" data-ru="Финансирование испытаний ↗">Sponsor a test series ↗</a>
+<a href="mailto:bogom@vk.com?subject=BOGOM%20OS%20-%20Gripper%20replication" data-ru="Обсудить эксперимент ↗">Propose an experiment ↗</a>
+<a href="mailto:bogom@vk.com?subject=BOGOM%20OS%20-%20GPU%20or%20hardware" data-ru="Предложить оборудование или время на GPU ↗">Offer GPU time or hardware ↗</a>
+<a href="mailto:bogom@vk.com?subject=BOGOM%20OS%20-%20Sponsor%20a%20test%20series" data-ru="Поддержать испытания ↗">Fund a test series ↗</a>
 </div>
 <div class="actions">
 <a id="support-email" href="mailto:bogom@vk.com?subject=BOGOM%20OS%20%E2%80%94%20Support">bogom@vk.com ↗</a>
-<button id="copy-email" type="button" hidden aria-live="polite" data-ru="Скопировать адрес">Copy email</button>
+<button id="copy-email" type="button" hidden aria-live="polite" data-ru="Скопировать email">Copy email</button>
 </div>
 </div></div>
 </section>

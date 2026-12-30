@@ -6,7 +6,7 @@ Use the main branch and CPython 3.12 from the repository root. The web page repl
 
 Используйте ветку main и CPython 3.12. Страница показывает запись. Команды ниже запускают программы локально из корня репозитория. Данные тестовые, состояние хранится во временных каталогах.
 
-## 1 · Live CORE / Живой процесс
+## 1 · CORE command log / Журнал команд CORE
 
 macOS or Linux
 
@@ -31,9 +31,9 @@ frame
 quit
 ```
 
-The first frame learns BGR. The fixed memory entry is supplied by the test. The vacuum lacks the avatar room, so the turn is denied. Returning starts a new session. The last observation persists, while the adapter must revalidate the frame. The simulator does not detect a real cup.
+The first `frame` command identifies the channel order as BGR. The `remember` command records a location supplied by the test. The `new` command switches to another simulated device without access to the original scene. CORE rejects the next `turn right`. When the original device reconnects, the saved location is available, but a fresh frame is required to confirm the camera format.
 
-Первый кадр позволяет определить BGR. Запись о чашке добавляет тест. У пылесоса нет виртуальной комнаты аватара, поэтому поворот отклоняется. После возврата сохраняется запись, но формат требуется подтвердить заново. Это не распознавание реальной чашки.
+При первой команде `frame` ядро определяет порядок цветовых каналов BGR. Команда `remember` сохраняет заданное в тесте положение объекта. Команда `new` переключает ядро на другое виртуальное устройство без доступа к исходной сцене. Поэтому ядро отклоняет следующую команду `turn right`. При возврате запись о положении объекта сохраняется. Формат камеры нужно подтвердить по новому кадру.
 
 ## 2 · Control runs / Проверка двух сценариев
 
@@ -41,11 +41,11 @@ The first frame learns BGR. The fixed memory entry is supplied by the test. The 
 python3 -I -B tools/behavior/run.py --core-only --verify
 ```
 
-[The connector](../../BOGOM-CONNECTORS/virtual_room.py) runs two queues. Without a change all three turns complete. On a change the third turn remains pending. The separate pilot deliberately submits it. The independent camera fixture in the JSON uses its own session numbers and checks that memory remains bound to its original world.
+[The connector](../../BOGOM-CONNECTORS/virtual_room.py) runs the same sequence of three commands twice. All three turns complete in the control run. If the device changes after the second turn, the third command stays in the queue. The separate pilot test sends it directly. The `camera` trace uses its own session numbers and checks whether the observation remains associated with the original environment.
 
-Коннектор сравнивает две очереди. Без смены тела выполняются три поворота, со сменой — два. В отдельном опыте пилот всё же запрашивает третий поворот. Поле camera записано в независимой симуляции со своей нумерацией сессий.
+[Коннектор](../../BOGOM-CONNECTORS/virtual_room.py) дважды запускает одну и ту же последовательность команд. В контрольном запуске выполнены три поворота. При смене устройства после второго поворота третья команда остаётся в очереди. В отдельной проверке её отправляют напрямую. Поле `camera` содержит запись независимой проверки связи наблюдения с исходной средой. Сессии в ней нумеруются отдельно.
 
-## 3 · Motor learning / Обучение мотора
+## 3 · Motion calibration / Настройка движения
 
 macOS 14+, Xcode Command Line Tools
 
@@ -64,11 +64,11 @@ python3 -I -B tools/behavior/run.py --verify --export bogom-run.json
 
 The metric is mean Euclidean endpoint distance in model units across all bones (including the root) over 120 updates. The initial pose is excluded. JSON samples contain target, untrained and trained XYZ positions every third frame including the initial pose, scaled by 10,000 and rounded. Use errors for full precision. The motor database is closed after wolf training and opened by a fresh controller. The harness checks the bird coefficients, sampled poses and mean error for equality. CI allows 1% numeric variation across build environments when comparing mean errors with the published run.
 
-Ошибка — среднее расстояние между фактическим и заданным концом каждого звена с учётом корня за 120 обновлений. Начальная поза пропускается. В samples записаны цель, исходная и обученная позы через три кадра, включая начальную. Координаты умножены на 10 000 и округлены. Для средних используйте errors. После обучения волка новый контроллер открывает базу и проверяет точное восстановление параметров, сохранённых поз и ошибки птицы. При сравнении средних на разных машинах допуск 1%.
+Ошибка — среднее расстояние между фактическим и заданным концом каждого звена с учётом корня за 120 обновлений. Начальная поза пропускается. В samples записаны цель, исходная и обученная позы через три кадра, включая начальную. Координаты умножены на 10 000 и округлены. Для средних используйте errors. После обучения волка новый контроллер открывает базу и проверяет точное восстановление параметров, сохранённых поз и ошибки модели птицы. При сравнении средних на разных машинах допуск 1%.
 
 The test measures tracking on these two virtual rigs. It does not show autonomous gait discovery, physical performance or generalization to unseen devices.
 
-Опыт проверяет точность следования заданному движению двух виртуальных тел. Самостоятельное изобретение походки, перенос на незнакомые устройства и работу реальных приводов он не проверяет.
+Измерения показывают, насколько точно две виртуальные модели воспроизводят заданное движение. В этом тесте не проверялись самостоятельный выбор походки, перенос на новые устройства и управление физическими приводами.
 
 During each trial, the virtual motor estimates joint response from previous frames. Each trial starts with fresh estimates. Only training blocks update the persistent model. The reported error includes feedback within the trial. The first value is therefore the error with online feedback before persistent training, not an uncontrolled baseline. Ratios from earlier controller versions are not directly comparable.
 
