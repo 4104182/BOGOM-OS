@@ -155,6 +155,8 @@ reduced.onchange=()=>{paused=reduced.matches;if(paused)manual();pauseLabel();syn
 function translate(){
   for(const b of document.querySelectorAll('[data-key]'))b.setAttribute('aria-label',tr(b.dataset.name,b.dataset.local));
   document.documentElement.lang=ru?'ru':'en';
+  const link=document.getElementById('crypto-link');
+  if(link)link.href=(location.protocol==='file:'?'crypto/index.html':'crypto/')+(ru?'?lang=ru':'');
   document.title=tr('BOGOM OS — One core. Many bodies.','BOGOM OS — Одно ядро. Разные тела.');
   $('#lang').setAttribute('aria-label',ru?'English':'Русский');
   $('#lang').textContent=ru?'EN':'RU';

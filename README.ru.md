@@ -66,6 +66,7 @@ python3 -IB tools/compare_samples.py --count 3 --criterion shift
 Пожертвования помогают оплачивать разработку BOGOM OS, оборудование для обучения и испытаний, а также доступ к API.
 
 - [Lava.top · USD / EUR](https://app.lava.top/bogom) · [CloudTips · рубли / СБП](https://pay.cloudtips.ru/p/df4be532)
+- [Поддержать криптовалютой](https://bogomspb.github.io/BOGOM-OS/crypto/?lang=ru) · BTC · USDT · USDC · ETH · SOL · TRX · RLUSD
 - [Предложить время на GPU или оборудование](mailto:bogom@vk.com?subject=BOGOM%20OS%20-%20GPU%20or%20hardware)
 - [Поддержать серию испытаний](mailto:bogom@vk.com?subject=BOGOM%20OS%20-%20Sponsor%20a%20test%20series) или [обсудить с Андреем совместный опыт](mailto:bogom@vk.com?subject=BOGOM%20OS%20-%20Gripper%20replication). Например, проверить те же образцы с новой моделью виртуального захвата.
 

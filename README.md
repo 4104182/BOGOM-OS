@@ -66,6 +66,7 @@ English and Russian are welcome. For code changes, work from `main`. For a resul
 Donations help fund BOGOM OS development, training and testing equipment, and API access.
 
 - [Lava.top · USD / EUR](https://app.lava.top/bogom) · [CloudTips · RUB / SBP](https://pay.cloudtips.ru/p/df4be532)
+- [Give crypto](https://bogomspb.github.io/BOGOM-OS/crypto/) · BTC · USDT · USDC · ETH · SOL · TRX · RLUSD
 - [Offer GPU time or hardware](mailto:bogom@vk.com?subject=BOGOM%20OS%20-%20GPU%20or%20hardware)
 - [Sponsor a test series](mailto:bogom@vk.com?subject=BOGOM%20OS%20-%20Sponsor%20a%20test%20series) or [discuss a joint experiment](mailto:bogom@vk.com?subject=BOGOM%20OS%20-%20Gripper%20replication) with Andrey. A useful starting point is testing the same samples with another simulated gripper.
 
