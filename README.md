@@ -5,66 +5,73 @@
   </picture>
 </a>
 
-<p align="center"><a href="https://bogomspb.github.io/BOGOM-OS/#experiment">Demo</a> · <a href="#run-the-offline-check">Run</a> · <a href="https://bogomspb.github.io/BOGOM-OS/#support">Support</a> · <a href="README.ru.md">Русский</a></p>
+<p align="center"><a href="https://bogomspb.github.io/BOGOM-OS/#lab"><strong>Explore the lab</strong></a> · <a href="https://github.com/BogomSPB/BOGOM-OS/releases/download/v2.1.0-alpha.3/BOGOM-OS-2.1.0-alpha.3.zip">Download alpha.3</a> · <a href="#run-the-offline-check">Run</a> · <a href="https://bogomspb.github.io/BOGOM-OS/#support">Support</a> · <a href="README.ru.md">Русский</a></p>
 
 ## One core. Many bodies.
 
-**BOGOM OS** is an open-source AI system. Our goal is for one core to control different bodies and carry what it learns from one body to the next.
+**BOGOM OS** is an open-source AI system that learns from simulated interactions on your computer. We’re exploring which skills an AI can carry from one body to another and when it needs fresh evidence.
 
-In the developer alpha, you can switch between virtual bodies. The core checks which commands are available after each switch and stores each body’s experience separately on the device. Physical robot control is planned.
+**Three samples. Three virtual grippers.** The core records a prediction before taking control measurements. Change the question and it may hold off on choosing.
 
-**Why does the avatar turn right while the simulated vacuum stays put?** [Compare steps 4 and 7 in the recorded experiment](https://bogomspb.github.io/BOGOM-OS/#experiment). Both receive the same command. The vacuum has no access to the avatar’s room, so the core rejects the turn.
+| What do we ask? | What happened in alpha.3? |
+| --- | --- |
+| Which sample compresses least under load? | All three grippers confirmed **sample 3**. |
+| Which of the same samples shifts least sideways? | Samples 2 and 3 moved by almost the same amount. **Decision deferred.** |
+
+[**Inspect the predictions and measurements**](https://bogomspb.github.io/BOGOM-OS/#lab) · [Watch the core switch bodies](https://bogomspb.github.io/BOGOM-OS/#experiment)
+
+Both are recorded simulations. The developer alpha runs on a host OS. Physical actuation is disabled.
 
 ## Run the offline check
 
-**2.1.0-alpha.3 · Development build**
+[**Download BOGOM OS 2.1.0-alpha.3.zip**](https://github.com/BogomSPB/BOGOM-OS/releases/download/v2.1.0-alpha.3/BOGOM-OS-2.1.0-alpha.3.zip) · [Release notes and checksums](https://github.com/BogomSPB/BOGOM-OS/releases/tag/v2.1.0-alpha.3) · [Development branch](https://github.com/BogomSPB/BOGOM-OS/tree/main)
 
-[Download the current `main` ZIP](https://github.com/BogomSPB/BOGOM-OS/archive/refs/heads/main.zip) · [Published releases](https://github.com/BogomSPB/BOGOM-OS/releases)
-
-On macOS or Linux with CPython 3.12, extract the `main` ZIP, open the folder containing `versions.json` in a terminal and run this command.
+On **macOS or Linux with CPython 3.12**, extract the named ZIP and open the `BOGOM-OS` folder containing `versions.json` in your terminal. These examples run on the CPU without an account, API key or network connection.
 
 ```sh
 python3 -I -B tools/check.py
 ```
 
-```text
-BOGOM OS 2.1.0-alpha.3 OK 2
-```
+Expected final line — `BOGOM OS 2.1.0-alpha.3 OK 2`. The core restores a saved result after a restart. In the virtual room, it confirms two turns. The body then changes and the third command stays in the queue.
 
-The final number counts confirmed turns in a virtual room. After the second turn the body changes, so the third command stays in the queue. The check also restores a saved result after a restart. It runs offline without an account.
-
-[Share your result in issue #1](https://github.com/BogomSPB/BOGOM-OS/issues/1). Include your OS, CPU architecture, Python version and the last line of output. Remove names and personal paths from any errors.
-
-The [recorded demo](tools/behavior) also shows what happens when the new body receives the third command.
+**[Report your run in issue #1](https://github.com/BogomSPB/BOGOM-OS/issues/1)** with the release, OS, CPU architecture, Python version and final line. If it failed, a short description of the step helps. Remove names and personal paths.
 
 ### Which sample compresses the least?
 
-Run a complete comparison on three virtual samples. BOGOM INTELLIGENCE learns on the CPU, makes a prediction and checks it against simulated measurements.
+Run the two questions separately. Each starts from an empty temporary journal and learns from scratch. The three virtual samples and grippers stay the same.
 
 ```sh
 python3 -IB tools/compare_samples.py --count 3 --criterion compression
+python3 -IB tools/compare_samples.py --count 3 --criterion shift
 ```
 
-The JSON report gives a zero-based `choice` when the result is verified. If the evidence is insufficient, `choice` is `null` and `reason` explains why. Each run uses a temporary journal and leaves your own experience untouched.
+In our [recorded run](https://bogomspb.github.io/BOGOM-OS/#lab), the first JSON report gives `verified` with `choice = 2` (the third sample, counting from zero). The second gives `defer`, `choice = null` and `reason = uncertain`. Each command reopens the journal to verify the result, then removes the temporary data.
 
-[CORE guide](CORE.md) · [Changelog](CHANGELOG.md)
+[CORE guide](CORE.md) · [Replay data](docs/lab/alpha3.json) · [Decision rule](https://github.com/BogomSPB/BOGOM-OS/blob/v2.1.0-alpha.3/BOGOM-INTELLIGENCE/comparison_cycle.py) · [Changelog](CHANGELOG.md)
+
+## Research and collaboration
+
+- **Labs** — [repeat the comparison](https://github.com/BogomSPB/BOGOM-OS/issues/1) on another machine. Please share both outcomes, including a different result.
+- **Robotics teams** — [propose a simulated arm](https://github.com/BogomSPB/BOGOM-OS/issues/14) with public joint specifications, units and limits. Keep physical actuators disconnected.
+- **Researchers** — [test whether two bodies keep their histories separate](https://github.com/BogomSPB/BOGOM-OS/issues/20) after a restart. Use synthetic data.
 
 ## Get involved
 
-- [Suggest the next body](https://github.com/BogomSPB/BOGOM-OS/discussions/18). Which observation would it need, and which action should stop during the switch?
-- [Pick a first issue](https://github.com/BogomSPB/BOGOM-OS/contribute) or [check whether two bodies keep their histories separate](https://github.com/BogomSPB/BOGOM-OS/issues/20).
-- [Describe a robotic arm’s joints and limits for the simulator](https://github.com/BogomSPB/BOGOM-OS/issues/14).
-- [Read the contribution guide](CONTRIBUTING.md). English and Russian are welcome.
+[Pick a first issue](https://github.com/BogomSPB/BOGOM-OS/contribute) · [Suggest a body](https://github.com/BogomSPB/BOGOM-OS/discussions/18) · [Contribution guide](CONTRIBUTING.md)
+
+English and Russian are welcome. For code changes, work from `main`. For a result that others can reproduce, include the release tag or commit you ran.
 
 ## Support the project
 
-Donations fund API access, equipment for training and testing, and development of BOGOM OS.
+Donations help fund BOGOM OS development, training and testing equipment, and API access.
 
-- [Lava.top · USD / EUR](https://app.lava.top/bogom)
-- [CloudTips · RUB / SBP](https://pay.cloudtips.ru/p/df4be532)
-- [Offer GPU time or hardware](mailto:bogom@vk.com?subject=BOGOM%20OS%20%E2%80%94%20Support)
+- [Lava.top · USD / EUR](https://app.lava.top/bogom) · [CloudTips · RUB / SBP](https://pay.cloudtips.ru/p/df4be532)
+- [Offer GPU time or hardware](mailto:bogom@vk.com?subject=BOGOM%20OS%20-%20GPU%20or%20hardware)
+- [Sponsor a test series](mailto:bogom@vk.com?subject=BOGOM%20OS%20-%20Sponsor%20a%20test%20series) or [discuss a joint experiment](mailto:bogom@vk.com?subject=BOGOM%20OS%20-%20Gripper%20replication) with Andrey. A useful starting point is testing the same samples with another simulated gripper.
 
 ## Inside CORE
+
+**Why does the avatar turn right while the vacuum stays put?** [Compare steps 4 and 7](https://bogomspb.github.io/BOGOM-OS/#experiment). The vacuum has no access to the avatar’s room, so the core rejects the same turn. Each body keeps its own history locally.
 
 [BOGOM CORE](BOGOM-CORE) checks which actions the current body can perform. In [BOGOM INTELLIGENCE](BOGOM-INTELLIGENCE), we develop our own models. Our goal is to connect an object’s name and shape with the experience of handling it. For example, a robot could recognize a familiar cup and use feedback from a new gripper to adjust its grip.
 

@@ -6,9 +6,11 @@
 
 ## Первый запуск
 
-Для проверки версии в разработке скачайте [ZIP ветки `main`](https://github.com/BogomSPB/BOGOM-OS/archive/refs/heads/main.zip). Для [опубликованного выпуска](https://github.com/BogomSPB/BOGOM-OS/releases) используйте руководство из архива выбранной версии.
+Скачайте [ZIP с исходным кодом 2.1.0-alpha.3](https://github.com/BogomSPB/BOGOM-OS/releases/download/v2.1.0-alpha.3/BOGOM-OS-2.1.0-alpha.3.zip) и распакуйте в пустую папку. [Контрольная сумма и описание выпуска](https://github.com/BogomSPB/BOGOM-OS/releases/tag/v2.1.0-alpha.3). Для разработки доступна [ветка main](https://github.com/BogomSPB/BOGOM-OS/tree/main).
 
-Распакуйте архив в пустую папку. Выполните команды из каталога с этим файлом.
+Откройте в терминале папку `BOGOM-OS` с файлом `versions.json`. Выполните `python3 -I -B tools/check.py`. Ожидается `BOGOM OS 2.1.0-alpha.3 OK 2`. [Сообщите результат или ошибку](https://github.com/BogomSPB/BOGOM-OS/issues/1).
+
+Для подробной проверки состояния и перезапуска выполните обе команды в той же папке.
 
 ```sh
 python3 -E -s -S -B BOGOM-CORE/v2/corectl.py status
@@ -21,10 +23,11 @@ python3 -E -s -S -B BOGOM-CORE/v2/local_core.py
 
 ## Сравнение трёх виртуальных образцов
 
-Какой образец меньше всего сжимается под нагрузкой? Запустите [сравнение](tools/compare_samples.py) из корня полного дерева исходников. При каждом запуске ядро начинает с пустого журнала и обучается на процессоре.
+Какой из трёх образцов меньше всего сжимается под нагрузкой? Какой меньше сдвигается вбок? Запустите [сравнение](tools/compare_samples.py) для каждого вопроса из корневой папки проекта. При каждом запуске ядро начинает с пустого журнала и обучается на процессоре.
 
 ```sh
 python3 -IB tools/compare_samples.py --count 3 --criterion compression
+python3 -IB tools/compare_samples.py --count 3 --criterion shift
 ```
 
 BOGOM INTELLIGENCE записывает прогнозы до контрольных измерений виртуальными захватами. Программа повторно открывает журнал, сверяет результат, удаляет временные данные и выводит отчёт в JSON.
@@ -33,7 +36,7 @@ BOGOM INTELLIGENCE записывает прогнозы до контрольн
 - `defer` означает, что ядро отложило решение. Причина указана в поле `reason`. В поле `proposal` может остаться предварительная гипотеза.
 - Поля `hardware` и `command_ready` остаются равными `false`. Все касания происходят в симуляторе.
 
-Попробуйте `--criterion shift` для сравнения бокового сдвига или `--count 2` для пары образцов. Все параметры доступны по команде `python3 -IB tools/compare_samples.py --help`.
+[Сравните замеры](https://bogomspb.github.io/BOGOM-OS/?lang=ru#lab) из записи alpha.3. С исходным значением seed для сжатия получено `choice = 2` (третий образец), для сдвига — `choice = null` и `reason = uncertain`. Попробуйте `--count 2` для пары образцов. Все параметры доступны по команде `python3 -IB tools/compare_samples.py --help`.
 
 ## Проверка и сборка
 

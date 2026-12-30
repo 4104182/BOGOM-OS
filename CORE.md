@@ -6,9 +6,11 @@ CORE runs independently. CORE needs no profile, SOUL or model weights. Text3D we
 
 ## Start
 
-Use the repository root from the [current `main` ZIP](https://github.com/BogomSPB/BOGOM-OS/archive/refs/heads/main.zip). The commands below refer to the development build. For a [published release](https://github.com/BogomSPB/BOGOM-OS/releases), use the guide included in its versioned ZIP.
+Download the [2.1.0-alpha.3 source ZIP](https://github.com/BogomSPB/BOGOM-OS/releases/download/v2.1.0-alpha.3/BOGOM-OS-2.1.0-alpha.3.zip) and extract it into an empty directory. [Release notes and checksum](https://github.com/BogomSPB/BOGOM-OS/releases/tag/v2.1.0-alpha.3) · [Development branch](https://github.com/BogomSPB/BOGOM-OS/tree/main)
 
-Extract the ZIP into an empty directory. Run these commands from the directory containing this file.
+Open the `BOGOM-OS` folder containing `versions.json` in your terminal. Run `python3 -I -B tools/check.py`. Expect `BOGOM OS 2.1.0-alpha.3 OK 2`. [Report a run or an error](https://github.com/BogomSPB/BOGOM-OS/issues/1).
+
+To inspect the status and restart in detail, run both commands from that same folder.
 
 ```sh
 python3 -E -s -S -B BOGOM-CORE/v2/corectl.py status
@@ -21,10 +23,11 @@ The second command opens a temporary installation twice. Expect `new_boot` and `
 
 ## Compare three virtual samples
 
-From the full source tree, run the [comparison](tools/compare_samples.py) to find which sample compresses the least under load. Each run starts with an empty journal and learns on the CPU.
+From the full source tree, run the [comparison](tools/compare_samples.py) twice. Which sample compresses least under load? Which shifts least sideways? Each run starts with an empty journal and learns on the CPU.
 
 ```sh
 python3 -IB tools/compare_samples.py --count 3 --criterion compression
+python3 -IB tools/compare_samples.py --count 3 --criterion shift
 ```
 
 BOGOM INTELLIGENCE records its predictions before the simulated grippers measure the samples. The program checks that the journal can be reopened, removes the temporary data and prints a JSON report.
@@ -33,7 +36,7 @@ BOGOM INTELLIGENCE records its predictions before the simulated grippers measure
 - `defer` means the core withheld its choice. Read `reason` for the cause. The initial `proposal` can still be present.
 - `hardware` and `command_ready` stay `false`. This exercise uses simulated contact only.
 
-Try `--criterion shift` for sideways motion or `--count 2` for a pair. Run `python3 -IB tools/compare_samples.py --help` for all options.
+[Compare the readings](https://bogomspb.github.io/BOGOM-OS/#lab) from the alpha.3 replay. With the default seed, compression gave `choice = 2` (sample 3) and shift gave `choice = null` with `reason = uncertain`. Try `--count 2` for a pair. Run `python3 -IB tools/compare_samples.py --help` for all options.
 
 ## Test and rebuild
 

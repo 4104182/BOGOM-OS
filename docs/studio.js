@@ -2,7 +2,7 @@
 const $=q=>document.querySelector(q);
 const canvas=$('canvas'), ctx=canvas.getContext('2d');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-let ru=location.search.includes('lang=ru'), paused=reduced.matches;
+let ru=new URLSearchParams(location.search).get('lang')==='ru', paused=reduced.matches;
 let data, points=[], start=[], target=[], key='core', t0=0, angle=-.1, tilt=.18, drag, last=0, running=false;
 const tr=(a,b)=>ru?b:a;
 function mark(){
@@ -189,11 +189,38 @@ function translate(){
     }
   }
 }
-$('#lang').onclick=()=>{ru=!ru;translate();history.replaceState(null,'',location.pathname+(ru?'?lang=ru':'')+location.hash)};
+$('#lang').onclick=()=>{
+  ru=!ru;
+  translate();
+  const url=new URL(location.href);
+  if(ru)url.searchParams.set('lang','ru');
+  else url.searchParams.delete('lang');
+  history.replaceState(null,'',url);
+};
 translate();
+
+// The replays and local fonts can finish in any order, changing the position
+// of deep links. Stop following the destination once a visitor takes control.
+const targetId = location.hash.slice(1);
+if (['lab','start','experiment','motion','system','collaborate','support'].includes(targetId)) {
+  const anchor = document.getElementById(targetId);
+  const controller = new AbortController();
+  const options = {signal: controller.signal, passive: true};
+  const stop = () => controller.abort();
+  for (const name of ['keydown','pointerdown','wheel','touchstart','hashchange']) {
+    window.addEventListener(name, stop, options);
+  }
+  const realign = () => {
+    if (!controller.signal.aborted && anchor) anchor.scrollIntoView({block:'start'});
+  };
+  document.addEventListener('replayready',realign,options);
+  document.fonts.ready.then(realign);
+  window.addEventListener('load',realign,options);
+  setTimeout(stop, 8000);
+}
 Promise.all([fetch('assets/forms.json').then(r=>r.json()),$('#wordmark').decode(),fetch('assets/bodies.json?v=3').then(r=>r.json())]).then(([forms,_,bodies])=>{
   data={...forms,...bodies};data.mark=mark();select('core');translate();sync();
-}).catch(()=>{$('#forms').hidden=true;$('.tool').hidden=true;canvas.style.background='center / contain no-repeat url(assets/poster.png?v=3)'});
+}).catch(()=>{$('#forms').hidden=true;$('.tool').hidden=true;canvas.style.background='center / contain no-repeat url(assets/poster.png?v=3)'}).finally(()=>document.dispatchEvent(new Event('replayready')));
 
 const copyEmail=$('#copy-email');
 if(navigator.clipboard?.writeText){

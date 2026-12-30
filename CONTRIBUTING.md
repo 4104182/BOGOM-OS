@@ -1,6 +1,6 @@
 # Присоединиться к BOGOM OS
 
-Мы ищем тех, кому интересно, как одно ядро может учиться управлять разными телами. В первой альфе особенно нужны независимые проверки, примеры текстовых команд и небольшие тесты. Можно начать с одного комментария.
+Мы ищем тех, кому интересно, как одно ядро может учиться управлять разными телами. Сейчас особенно нужны независимые проверки, примеры текстовых команд и небольшие тесты. Можно начать с одного комментария.
 
 | Что вам интересно | Первый шаг |
 | --- | --- |
@@ -11,6 +11,7 @@
 
 ### Исследователям и инженерам
 
+- [Сравните два исхода на одних образцах](https://bogomspb.github.io/BOGOM-OS/?lang=ru#lab). Для воспроизведения используйте [выпуск 2.1.0-alpha.3](https://github.com/BogomSPB/BOGOM-OS/releases/tag/v2.1.0-alpha.3) и [обе команды](CORE.ru.md#сравнение-трёх-виртуальных-образцов). В [задаче № 1](https://github.com/BogomSPB/BOGOM-OS/issues/1) укажите `status`, `choice` и `reason` для каждого вопроса. Если изменили параметры, приложите команды.
 - [Обучение и память](https://github.com/BogomSPB/BOGOM-OS/issues/20) — предложите способ выявить смешение опыта разных тел после перезапуска.
 - [Робототехника](https://github.com/BogomSPB/BOGOM-OS/issues/14) — опишите кинематику руки, единицы измерения и допустимые диапазоны для симуляции.
 - [Зрение](https://github.com/BogomSPB/BOGOM-OS/issues/8) — проверьте, что наблюдение из одной виртуальной среды не принимается за наблюдение из другой.
@@ -33,6 +34,8 @@
 
 ## Join the project
 
+[Compare the two outcomes](https://bogomspb.github.io/BOGOM-OS/#lab) on the same samples. Use [release 2.1.0-alpha.3](https://github.com/BogomSPB/BOGOM-OS/releases/tag/v2.1.0-alpha.3) and [run both commands](CORE.md#compare-three-virtual-samples). Share `status`, `choice` and `reason` for each question in [issue #1](https://github.com/BogomSPB/BOGOM-OS/issues/1). Include the commands if you changed any options.
+
 Researchers and robotics engineers can start with [memory isolation](https://github.com/BogomSPB/BOGOM-OS/issues/20), [robot arm kinematics](https://github.com/BogomSPB/BOGOM-OS/issues/14) or [vision across environments](https://github.com/BogomSPB/BOGOM-OS/issues/8). In the issue, describe the question, the data you plan to use and the result you expect.
 
 We welcome first-time contributors. Try the [offline check](https://github.com/BogomSPB/BOGOM-OS/issues/1) or [write a headless geometry test](https://github.com/BogomSPB/BOGOM-OS/issues/2). You can comment in English or Russian.
@@ -43,4 +46,18 @@ Branch from `main` in your fork. Run `python3 -I -B tools/check.py` and the affe
 
 Перед отправкой проверьте индексированные файлы командой `python3 -I -B tools/public_check.py`. Для проверки состава скачанного ZIP укажите его путь аргументом. Проверка ищет известные признаки приватных данных и не заменяет просмотр изменений.
 
-Run `python3 -I -B tools/public_check.py` after staging changes. Pass a release ZIP as its argument to inspect that archive instead. Review the diff manually too. To regenerate the web sample, run `python3 -I -B tools/showcase.py`.
+Run `python3 -I -B tools/public_check.py` after staging changes. Pass a release ZIP as its argument to inspect that archive instead. Review the diff manually too. To regenerate the particle cloud example, run `python3 -I -B tools/showcase.py`.
+
+### Запись сравнения · Comparison replay
+
+Для проверки записи используйте CPython 3.12 и чистую копию [исходников alpha.3](https://github.com/BogomSPB/BOGOM-OS/releases/download/v2.1.0-alpha.3/BOGOM-OS-2.1.0-alpha.3.zip). Из корня текущей ветки запустите команду ниже, заменив `path/to/BOGOM-OS` путём к распакованному выпуску. Вывод содержит только данные симуляции. Сравните с [опубликованной записью](docs/lab/alpha3.json).
+
+To inspect the lab data, use CPython 3.12 and the [alpha.3 ZIP](https://github.com/BogomSPB/BOGOM-OS/releases/download/v2.1.0-alpha.3/BOGOM-OS-2.1.0-alpha.3.zip). From the current repository root, replace `path/to/BOGOM-OS` with the extracted release folder. Compare the output with [the replay](docs/lab/alpha3.json).
+
+```sh
+python3 -IB docs/lab/record.py path/to/BOGOM-OS
+```
+
+В каждой строке `readings_mm` одного образца идут прогноз и замеры A и B. Для геометрии `rings_mm` задаёт два радиуса и высоту кольца. Значения приведены в миллиметрах.
+
+For each gripper, a row of `readings_mm` gives one sample’s forecast, check A and check B. Each row of `rings_mm` gives two radii and a height. Both use millimetres.

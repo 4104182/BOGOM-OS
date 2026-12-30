@@ -1,6 +1,6 @@
 # Changelog · Изменения
 
-## 2.1.0-alpha.3 · Development build / В разработке
+## [2.1.0-alpha.3](https://github.com/BogomSPB/BOGOM-OS/releases/tag/v2.1.0-alpha.3) · 2026-12-28
 
 Changes since the first developer alpha. Version 2.1.0-alpha.2 was an internal candidate with no public tag.
 
