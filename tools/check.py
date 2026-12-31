@@ -10,9 +10,19 @@ root = Path(__file__).resolve().parents[1]
 info = json.loads((root / "versions.json").read_text())
 if sorted(p.name for p in root.glob("BOGOM-*") if p.is_dir()) != info["modules"]:
     raise SystemExit("Неверный состав модулей")
-for name in ("README.md", "BOGOM-APP/presence-macos/build.sh", "BOGOM-INTELLIGENCE/intelligence.py"):
-    if info["version"] not in (root / name).read_text():
-        raise SystemExit("Проверьте версию " + name)
+# В истории и записях опытов остаются номера прежних выпусков.
+# Сверяем именно ссылки на загрузку текущей версии в обоих языках.
+version = info["version"]
+download = f"/releases/download/v{version}/BOGOM-OS-{version}.zip"
+for name in ("README.md", "README.ru.md", "CORE.md", "CORE.ru.md"):
+    if download not in (root / name).read_text(encoding="utf-8"):
+        raise SystemExit("Проверьте ссылку на выпуск в " + name)
+if version not in (root / "BOGOM-INTELLIGENCE/intelligence.py").read_text(encoding="utf-8"):
+    raise SystemExit("Проверьте версию BOGOM INTELLIGENCE")
+build = (root / "BOGOM-APP/presence-macos/build.sh").read_text(encoding="utf-8")
+for field, value in (("BOGOMRelease", version), ("CFBundleShortVersionString", version.split("-")[0])):
+    if build.count(f'"{field}":"{value}"') != 2:
+        raise SystemExit("Проверьте " + field + " в приложении и его помощнике")
 
 
 def run(script, *args):

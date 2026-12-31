@@ -38,12 +38,12 @@
 <main id="top">
 <section class="hero">
 <div class="copy">
-<small>BOGOM OS　 /　 2.1.0-alpha.3</small>
+<small>BOGOM OS　 /　 2.2.0-alpha.1</small>
 <h1><span data-ru="Одно ядро.">One core.</span><br><em data-ru="Разные тела.">Many bodies.</em></h1>
 <p data-ru="BOGOM OS — система ИИ с открытым исходным кодом для роботов и виртуальных аватаров. Мы исследуем, какой опыт ядро может использовать при смене тела и что ему нужно проверить заново.">BOGOM OS is an open-source AI system for robots and virtual avatars. We study what the core can reuse when it switches bodies and what it needs to check again.</p>
 <div class="actions">
 <a class="primary" href="#lab" data-ru="Сравнить образцы ↓">Compare samples ↓</a>
-<a class="secondary" href="https://github.com/BogomSPB/BOGOM-OS/releases/download/v2.1.0-alpha.3/BOGOM-OS-2.1.0-alpha.3.zip" data-ru="Скачать alpha.3">Download alpha.3</a>
+<a class="secondary" href="https://github.com/BogomSPB/BOGOM-OS/releases/download/v2.2.0-alpha.1/BOGOM-OS-2.2.0-alpha.1.zip" data-ru="Скачать 2.2 Alpha">Download 2.2 Alpha</a>
 </div>
 <div class="meta"><span data-ru="Опыты в симуляции">Simulated experiments</span><span>macOS / Linux · Python 3.12</span><a href="https://github.com/BogomSPB/BOGOM-OS/tree/main" data-ru="Ветка разработки ↗">Development branch ↗</a></div>
 </div>
@@ -119,21 +119,21 @@
 </details>
 </section>
 <section id="start">
-<small>02　 /　 2.1.0-alpha.3　 ·　 <span data-ru="ИСХОДНЫЙ КОД">SOURCE RELEASE</span></small>
+<small>02　 /　 2.2.0-alpha.1　 ·　 <span data-ru="ИСХОДНЫЙ КОД">SOURCE RELEASE</span></small>
 <div class="split">
   <div>
     <h2 data-ru="Запуск без сети">Run offline</h2>
     <p data-ru="Для запуска нужны macOS или Linux и CPython 3.12. Распакуйте ZIP и откройте в терминале папку BOGOM-OS с файлом versions.json. Проверки работают без сети, учётной записи и ключей API.">Use macOS or Linux with CPython 3.12. Extract the ZIP and open the BOGOM-OS directory containing versions.json in your terminal. The checks run without a network connection, an account or API keys.</p>
     <div class="actions">
-      <a class="primary" href="https://github.com/BogomSPB/BOGOM-OS/releases/download/v2.1.0-alpha.3/BOGOM-OS-2.1.0-alpha.3.zip" data-ru="Скачать alpha.3 ↓">Download alpha.3 ↓</a>
-      <a href="https://github.com/BogomSPB/BOGOM-OS/releases/tag/v2.1.0-alpha.3" data-ru="Выпуск и SHA-256 ↗">Release and SHA-256 ↗</a>
+      <a class="primary" href="https://github.com/BogomSPB/BOGOM-OS/releases/download/v2.2.0-alpha.1/BOGOM-OS-2.2.0-alpha.1.zip" data-ru="Скачать 2.2 Alpha ↓">Download 2.2 Alpha ↓</a>
+      <a href="https://github.com/BogomSPB/BOGOM-OS/releases/tag/v2.2.0-alpha.1" data-ru="Выпуск и SHA-256 ↗">Release and SHA-256 ↗</a>
     </div>
   </div>
   <div class="runbox">
     <h3 data-ru="Проверьте запуск">Check the core</h3>
     <pre><code>python3 -I -B tools/check.py</code></pre>
     <p class="fine" data-ru="Ожидаемая последняя строка">Expected final line</p>
-    <code class="expected">BOGOM OS 2.1.0-alpha.3 OK 2</code>
+    <code class="expected">BOGOM OS 2.2.0-alpha.1 OK 2</code>
     <h3 data-ru="Сравните сжатие и сдвиг">Compare compression and displacement</h3>
     <pre><code>python3 -IB tools/compare_samples.py <span>--count 3</span> <span>--criterion compression</span></code></pre>
     <pre><code>python3 -IB tools/compare_samples.py <span>--count 3</span> <span>--criterion shift</span></code></pre>
@@ -198,7 +198,7 @@
 <small>05　 /　 BOGOM OS</small>
 <h2 data-ru="Как устроена система">Inside the system</h2>
 <div id="modules"></div>
-<p data-ru="Выпуск alpha.3 запускается в macOS или Linux. Все показанные испытания проходят в симуляции. Управление физическими приводами отключено.">Release alpha.3 runs on a host operating system. All experiments shown here use simulations. Physical actuation is disabled.</p>
+<p data-ru="Версия 2.2 Alpha запускается в macOS или Linux. Все показанные испытания проходят в симуляции. Управление физическими приводами отключено.">BOGOM OS 2.2 Alpha runs on a host operating system. All experiments shown here use simulations. Physical actuation is disabled.</p>
 
 </section>
 <section id="collaborate">

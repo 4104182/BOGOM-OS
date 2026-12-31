@@ -1,20 +1,73 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Изолированная ячейка с кареткой и механической передачей к держателю образца."""
+from dataclasses import dataclass
+import secrets
 import math
 import random
 
 from contact_transfer import BODIES
+from surface_trace import emboss
 from world_model import Scope,Query,Reading,ZERO,STEP,add,scale,delta
 
 
+# Полуширина механического зазора в мм только для этой виртуальной ячейки.
+GATE=.02
+
+
+@dataclass
+class Carrier:
+    """Метка закреплена на экземпляре, отдельно от названия в канале камеры."""
+    serial: str
+    center: tuple
+
+
 class WorldCell:
+    @property
+    def item(self):
+        return self.payload.center
+
+    @item.setter
+    def item(self, center):
+        self.payload.center = center
+
+    def markers(self):
+        """Отдельный датчик на основании. Округление до 1 мкм."""
+        def stamp(carrier):
+            return [carrier.serial, [round(x,3) for x in carrier.center]]
+        return dict(target=stamp(self.payload), other=stamp(self.neighbor),
+                    hand=[round(x,3) for x in self.hand], attached=self.attached,
+                    roots=list(self.marker_sources), step=self.moves)
+
+    def arm_floor(self,axis):
+        # Две независимые дорожки закреплены за основаниями при создании сцены.
+        # Нажатия защёлок считываются относительно начала конкретного такта.
+        self.floor_axis=axis
+        self.floor_origin=tuple(pad.center for pad in self.floor)
+
+    def read_floor(self):
+        if not self.floor_linked:
+            return None
+        a,b=self.floor_origin
+        travel=math.fsum(u*v for u,v in zip(self.floor_axis,delta(self.floor[0].center,a)))
+        neighbor=math.dist(self.floor[1].center,b)
+        return emboss([travel < -GATE,travel > GATE,neighbor > GATE],self.floor_rng)
+
     def __init__(self,body,session,seed,*,change='stable',layout='wall',noise=0,tool='slide'):
         rng=random.Random(seed)
         self.noise=random.Random(noise)
         self.change=change
         self.seq=self.moves=0
         self.hand=(-31.,0.,6.)
-        self.item=(-31.,0.,0.)
+        self.payload=Carrier(secrets.token_hex(12),(-31.,0.,0.))
+        # Контрольный образец в отдельной дорожке за пределами рабочего хода.
+        self.neighbor=Carrier(secrets.token_hex(12),(-31.,42.,0.))
+        self.binding=(session,body,tool,'sample',self.payload.serial,self.neighbor.serial)
+        self.floor=(self.payload,self.neighbor)
+        self.floor_linked=True
+        self.floor_rng=random.Random(noise+405)
+        self.attached=True
+        self.coupled=True
+        self.marker_sources=('baseGauge',)
         self.half=(2.,2.,2.)
         self.cargo=(rng.uniform(1.7,2.4),rng.uniform(2.,2.8),rng.uniform(2.,2.6))
         self.mass=rng.uniform(.012,.024)
@@ -58,11 +111,20 @@ class WorldCell:
             item[0]*=.84
         if state=='compensated':
             item[0]/=.8
+        if not self.coupled:
+            item=[0.,0.,0.]
         if state=='gust' and self.moves==2 and q.mode=='advance':
             item[1]+=.55
         if q.mode=='free' and self.change!='ghost':
             item=ZERO
         return tuple(hand),tuple(item)
+
+    def advance(self,q):
+        # Одинаковый переход в исходной виртуальной сцене и в её ответвлениях.
+        h,p=self.motion(q)
+        self.hand=add(self.hand,h)
+        self.item=add(self.item,p)
+        return h,p
 
     def sample(self,q):
         if (type(q) is not Query or q.session!=self.scope.session or q.body!=self.scope.body
@@ -70,11 +132,9 @@ class WorldCell:
                 or math.dist(ZERO,q.signal)>STEP+1e-8):
             raise ValueError('bad virtual query')
         self.seq+=1
-        h,p=self.motion(q)
         if q.mode=='advance':
             old_hand,old_item=self.hand,self.item
-            self.hand=add(self.hand,h)
-            self.item=add(self.item,p)
+            h,p=self.advance(q)
             # Независимый контроль в симуляторе до фиксации виртуального шага.
             for start,end,half in ((old_hand,self.hand,self.half),(old_item,self.item,self.cargo)):
                 for j in range(65):
@@ -85,6 +145,8 @@ class WorldCell:
                         if all(abs(a-b)<=c+d+.06 for a,b,c,d in zip(center,wall,half,size)):
                             raise ValueError('fixture interlock')
             self.moves+=1
+        else:
+            h,p=self.motion(q)
         def noisy(values,tol=.001):
             return [x+self.noise.uniform(-tol,tol) for x in values]
         v=self.mass*9.81

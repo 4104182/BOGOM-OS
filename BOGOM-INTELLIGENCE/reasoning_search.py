@@ -5,7 +5,7 @@ from math import fsum,sqrt
 from statistics import median
 
 from knowledge_search import WORDS
-from plan_evidence import digest
+from plan_evidence import aligned, digest
 from portable_policy import name,numeric,require
 
 # Ограниченный язык. Комбинации строятся из входов, значений коэффициентов в нём нет.
@@ -99,7 +99,7 @@ def infer(methods,read,budget):
 
 
 def loss(values,targets,unit):
-    e=[abs(a-b)/unit for a,b in zip(values,targets,strict=True)]
+    e=[abs(a-b)/unit for a,b in aligned(values,targets)]
     return dict(mean=fsum(e)/len(e),worst=max(e),misses=sum(x>1. for x in e))
 
 
@@ -110,7 +110,7 @@ def sufficient(metrics):
 def floor_error(samples,targets,words,unit,ids):
     """Точный минимум средней абсолютной ошибки для повторяющихся входов данного архива."""
     groups={}
-    for s,y,key in zip(samples,targets,ids,strict=True):
+    for s,y,key in aligned(samples,targets,ids):
         groups.setdefault(tuple(x for w in words for x in s[w]),[]).append((y,key))
     total=0.
     collisions=0

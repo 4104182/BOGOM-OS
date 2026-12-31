@@ -50,8 +50,8 @@ def observe(book,seed,words,factory):
     return dict(id=digest(geometry_key(cell.station)),signals={w:cell.pulse(w) for w in words})
 
 
-def measure(book,seed,index,factory):
-    cell=factory(book.body,seed,'gauge'+str(index)+'x'+str(seed))
+def measure(book,seed,index,factory,*,session=None):
+    cell=factory(book.body,seed,session or 'gauge'+str(index)+'x'+str(seed))
     row,report,deps,_=contacts(cell.station,book.body,seed+100+index,cell.read,book.model,
                                index,lambda x,p:([],lambda signals:None))
     require(not report['command_ready'],'not a simulation')

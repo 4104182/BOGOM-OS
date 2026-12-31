@@ -48,6 +48,10 @@ def describe(thought):
 
 
 def explain_choice(r):
+    if r.get('reason')=='unverified influence' or (r['status']=='reached' and
+            not r.get('influence',{}).get('reached_by_action')):
+        from world_dialogue import influence
+        return influence(r)
     if not r.get('decisions'):
         return 'В этой серии нет записи о сравнении рисков. Могу провести мысленный эксперимент.'
     checked=any(d['decision']=='inspect' for d in r['decisions'])

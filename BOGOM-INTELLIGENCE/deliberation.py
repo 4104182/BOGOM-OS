@@ -7,7 +7,9 @@ from experiment_memory import encode
 from mental_trials import Bounds,deliberate,MAX_STEPS
 from world_model import Reading,SCHEMA,ZERO,clear,label
 from plan_evidence import initial,reassess
-from world_session import Session
+from world_session import Session, LIMIT
+from world_influence import Hold, Monitor
+from motion_review import MotionReview
 
 SCHEMA_2='bogom.internal-world/2'
 
@@ -49,11 +51,33 @@ def estimate(events,version,allow_look):
 
 
 class Deliberation(Session):
-    def __init__(self,scope,history=()):
+    def __init__(self,scope,history=(),*,lane=None,opening=None):
         super().__init__(scope,history)
         self.inspections=0
         self.decisions=[]
         self.reviews=[]
+        self.replay_record=None
+        self.monitor=None
+        self.motion_review=None
+        self.lane=lane
+        self.opening=opening
+
+    def run(self,sensor):
+        if self.replay_record is not None and 'influence' not in self.replay_record:
+            return super().run(sensor)
+        self.monitor=Monitor(self.scope,sensor,self.replay_record,self.lane,self.opening)
+        if self.replay_record is None or 'motion_review' in self.replay_record:
+            self.motion_review=MotionReview(self.replay_record)
+
+        def measure(q):
+            event=self.events[-1]
+            if self.motion_review is not None and q.mode=='advance':
+                self.motion_review.before(self,q,event)
+            return self.monitor.measure(q,sensor,event)
+        try:
+            return super().run(measure)
+        except Hold:
+            return self.report('stopped','unverified influence')
 
     def request(self,*args,**kwargs):
         reading=super().request(*args,**kwargs)
@@ -64,6 +88,11 @@ class Deliberation(Session):
             validate(reading.uncertainty,self.scene,mode)
         if ('uncertainty' in self.events[0]['reading'])!=(reading.uncertainty is not None):
             raise ValueError('changed sensor contract')
+        if self.monitor is not None:
+            if mode=='advance':
+                self.monitor.after(self.scene,reading)
+            elif mode in ('scan','inspect'):
+                self.monitor.check_scan(self.scene,reading)
         return reading
 
     def choose(self,remaining):
@@ -75,6 +104,9 @@ class Deliberation(Session):
             # Выбранный путь сохраняется вместе с прогнозом до вызова датчика.
             self.decisions.append(entry)
             if choice['decision']=='advance':
+                if self.monitor is not None:
+                    self.monitor.before(self.scene,choice['selected']['first'],
+                                        len(self.versions),len(self.events)+1)
                 return choice
             entry['comparison']=choice
             if choice['decision']!='inspect':
@@ -94,12 +126,23 @@ class Deliberation(Session):
                 raise ValueError('occupied after inspection')
 
     def report(self,state,reason=None):
+        # На последнем разрешённом шаге цикл может завершиться до штатного скана.
+        if (state=='reached' and self.monitor is not None and self.monitor.pending
+                and len(self.events)<LIMIT):
+            self.request('scan',role='confirm_destination')
         data=super().report(state,reason)
         data.update(schema=SCHEMA_2,decisions=self.decisions,reviews=self.reviews)
+        if self.monitor is not None:
+            impact=self.monitor.report(state,self.steps)
+            data['influence']=impact
+            if state=='reached' and self.steps and impact['status']!='supported':
+                data.update(status='stopped',reason='unverified influence')
+        if self.motion_review is not None:
+            data['motion_review']=self.motion_review.report(data)
         return data
 
 
-def reconsider(record,goal,step):
+def before_choice(record,step):
     """Останавливаем восстановление ровно перед сравнением. Будущих отсчётов нет."""
     from world_memory import scope_of
     if (type(step) is not int or not 0<=step<MAX_STEPS or type(record) is not dict or
@@ -107,7 +150,6 @@ def reconsider(record,goal,step):
             or record.get('command_ready') is not False):
         raise ValueError('invalid thought context')
     scope=scope_of(record)
-    target=scope.goal if goal is None else goal
     events=iter(record['events'])
     base=Deliberation if record['schema']==SCHEMA_2 else Session
 
@@ -127,6 +169,7 @@ def reconsider(record,goal,step):
         return Reading(q,**event['reading'])
 
     session=Replay(scope,record['history'])
+    session.replay_record=record
     try:
         session.run(read)
     except Ready:
@@ -134,7 +177,13 @@ def reconsider(record,goal,step):
         if encode(session.events)!=encode(prefix):
             raise ValueError('changed thought evidence')
         bounds=estimate(prefix,session.versions[-1],not getattr(session,'inspections',0))
-        result=deliberate(session.scene,session.model,target,bounds,MAX_STEPS-step)
-        return dict(source='imagined',command_ready=False,goal=target,observations=len(prefix),
-                    after_steps=step,bounds=asdict(bounds),comparison=result)
+        return session,bounds
     raise ValueError('no such decision')
+
+
+def reconsider(record,goal,step):
+    session,bounds=before_choice(record,step)
+    target=session.scope.goal if goal is None else goal
+    result=deliberate(session.scene,session.model,target,bounds,MAX_STEPS-step)
+    return dict(source='imagined',command_ready=False,goal=target,observations=len(session.events),
+                after_steps=step,bounds=asdict(bounds),comparison=result)

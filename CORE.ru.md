@@ -1,4 +1,4 @@
-# BOGOM CORE 2.1.0-alpha.3 · нейтральное ядро
+# BOGOM CORE 2.2.0-alpha.1 · нейтральное ядро
 
 [English](CORE.md) · [Лицензия](LICENSE) · [Проверки](tests/test_neutral_boot.py)
 
@@ -6,9 +6,9 @@ CORE работает без личного профиля, SOUL и весов �
 
 ## Первый запуск
 
-Скачайте [ZIP с исходным кодом 2.1.0-alpha.3](https://github.com/BogomSPB/BOGOM-OS/releases/download/v2.1.0-alpha.3/BOGOM-OS-2.1.0-alpha.3.zip) и распакуйте в пустую папку. [Контрольная сумма и описание выпуска](https://github.com/BogomSPB/BOGOM-OS/releases/tag/v2.1.0-alpha.3). Для разработки доступна [ветка main](https://github.com/BogomSPB/BOGOM-OS/tree/main).
+Скачайте [ZIP с исходным кодом 2.2.0-alpha.1](https://github.com/BogomSPB/BOGOM-OS/releases/download/v2.2.0-alpha.1/BOGOM-OS-2.2.0-alpha.1.zip) и распакуйте в пустую папку. [Контрольная сумма и описание выпуска](https://github.com/BogomSPB/BOGOM-OS/releases/tag/v2.2.0-alpha.1). Для разработки доступна [ветка main](https://github.com/BogomSPB/BOGOM-OS/tree/main).
 
-Откройте в терминале папку `BOGOM-OS` с файлом `versions.json`. Выполните `python3 -I -B tools/check.py`. Ожидается `BOGOM OS 2.1.0-alpha.3 OK 2`. [Сообщите результат или ошибку](https://github.com/BogomSPB/BOGOM-OS/issues/1).
+Откройте в терминале папку `BOGOM-OS` с файлом `versions.json`. Выполните `python3 -I -B tools/check.py`. Ожидается `BOGOM OS 2.2.0-alpha.1 OK 2`. [Сообщите результат или ошибку](https://github.com/BogomSPB/BOGOM-OS/issues/1).
 
 Для подробной проверки состояния и перезапуска выполните обе команды в той же папке.
 
@@ -17,9 +17,28 @@ python3 -E -s -S -B BOGOM-CORE/v2/corectl.py status
 python3 -E -s -S -B BOGOM-CORE/v2/local_core.py
 ```
 
-Первая команда выводит JSON. Проверьте поля `core_release` со значением `2.1.0-alpha.3`, `mode` со значением `ready` и `identity` со значением `neutral`. Поле `core_version` обозначает версию протокола 2. Зрение, движение, локальный текст и синхронизация по сети могут быть недоступны. Это ожидаемо.
+Первая команда выводит JSON. Проверьте поля `core_release` со значением `2.2.0-alpha.1`, `mode` со значением `ready` и `identity` со значением `neutral`. Поле `core_version` обозначает версию протокола 2. Зрение, движение, локальный текст и синхронизация по сети могут быть недоступны. Это ожидаемо.
 
 Вторая команда создаёт временную установку, запрашивает статус и открывает установку заново. Поля `new_boot` и `durable_receipt.replayed` должны быть равны `true`. Повторный запрос возвращает сохранённую квитанцию. Поле `personal_profile` остаётся равным `not_opened`. При штатном завершении временные файлы удаляются.
+
+## Память и прогноз
+
+Из корня проекта можно отдельно проверить две возможности 2.2. Запуск на CPU создаёт временные данные и обходится без графической оболочки.
+
+```sh
+python3 -IB -m unittest discover -s tests -p test_semantic_memory.py
+python3 -IB -m unittest discover -s tests -p test_inner_explanation.py
+```
+
+[Первая проверка](tests/test_semantic_memory.py) связывает придуманное имя с трёхмерной формой, заново открывает память и исправляет описание. [Вторая](tests/test_inner_explanation.py) проверяет прогноз выбора до изменения условий. Успешный запуск каждого набора заканчивается строкой `OK`.
+
+## Переход с 2.1.0-alpha.3
+
+Сохраните копию старого журнала. Если в прежнем сравнении нет записи об исполнении, исходный ответ доступен через `history(series)[0]["legacy_choice"]`. Текущая оценка возвращает `execution = missing` и откладывает выбор. Команда «Проведи опыт заново» создаёт отдельную серию. Подтверждение относится к проверенным виртуальным касаниям. [Условия пересмотра](BOGOM-INTELLIGENCE/comparison_cycle.py).
+
+## Проверка скачанного архива
+
+На странице выпуска скачайте именной ZIP и `SHA256SUMS`. Выполните в их папке `shasum -a 256 -c SHA256SUMS`. Сверьте сумму с сообщением проверенного подписанного тега. Контрольная сумма относится только к приложенному архиву выпуска. GitHub формирует свои архивы исходников отдельно.
 
 ## Сравнение трёх виртуальных образцов
 
@@ -36,7 +55,7 @@ BOGOM INTELLIGENCE записывает прогнозы до контрольн
 - `defer` означает, что ядро отложило решение. Причина указана в поле `reason`. В поле `proposal` может остаться предварительная гипотеза.
 - Поля `hardware` и `command_ready` остаются равными `false`. Все касания происходят в симуляторе.
 
-[Сравните замеры](https://bogomspb.github.io/BOGOM-OS/?lang=ru#lab) из записи alpha.3. При стандартном значении параметра `--seed` для сжатия получено `choice = 2` (третий образец), для сдвига — `choice = null` и `reason = uncertain`. Попробуйте `--count 2` для пары образцов. Все параметры доступны по команде `python3 -IB tools/compare_samples.py --help`.
+[Сравните замеры](https://bogomspb.github.io/BOGOM-OS/?lang=ru#lab) из записи 2.1.0-alpha.3. При стандартном значении параметра `--seed` для сжатия получено `choice = 2` (третий образец), для сдвига — `choice = null` и `reason = uncertain`. Попробуйте `--count 2` для пары образцов. Все параметры доступны по команде `python3 -IB tools/compare_samples.py --help`.
 
 ## Проверка и сборка
 

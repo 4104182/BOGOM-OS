@@ -83,6 +83,65 @@ class ComparisonLanguage(unittest.TestCase):
         ):
             self.assertIsNone(parse(text, context=True, pending=True), text)
 
+    def assertInspect(self, text, selector, criterion):
+        self.assertIsNone(parse(text), text)
+        self.assertIsNone(parse(text, pending=True), text)
+        self.assertEqual(parse(text, context=True),
+                         dict(action='inspect', count=None, criterion=criterion, selector=selector), text)
+
+    def test_change_in_one_sample(self):
+        for sample, selector in (('самый высокий', 'tallest'), ('второй', 'second'),
+                                 ('самый узкий предмет', 'narrowest'), ('он', 'it')):
+            for verb, axis in (('сжался', 'compression'), ('сдвинулся', 'shift'),
+                               ('сместился', 'shift')):
+                for phrase in (f'Насколько {verb} {sample}?', f'Насколько {sample} {verb}?',
+                               f'А {sample} насколько {verb}?'):
+                    self.assertInspect(phrase, selector, axis)
+        self.assertInspect('На сколько миллиметров сжалась первая деталь?', 'first', 'compression')
+        self.assertInspect('На сколько она сдвинулась?', 'it', 'shift')
+        self.assertInspect('А теперь третий образец насколько сместился?', 'third', 'shift')
+
+    def test_feature_of_one_sample(self):
+        for text, selector, axis in (
+            ('А у него какая высота?', 'it', 'height'),
+            ('Какая ширина у самого узкого?', 'narrowest', 'width'),
+            ('Какова у самого низкого образца глубина?', 'shortest', 'depth'),
+            ('Его размеры?', 'it', 'sizes'), ('А её ширина?', 'it', 'width'),
+            ('Какие у неё размеры?', 'it', 'sizes'), ('Высота второго?', 'second', 'height'),
+            ('Каковы размеры третьей детали?', 'third', 'sizes'),
+            ('Какой боковой сдвиг у первого предмета?', 'first', 'shift'),
+            ('Какое сжатие у самого широкого?', 'widest', 'compression'),
+            ('У самой высокой детали какое смещение?', 'tallest', 'shift'),
+            ('BOGOM, а у него какая глубина?', 'it', 'depth'),
+        ):
+            self.assertInspect(text, selector, axis)
+
+    def test_missing_fields_are_not_guesses(self):
+        for text, selector, axis in (
+            ('А он?', 'it', None), ('А она?', 'it', None), ('А у неё?', 'it', None),
+            ('А первый?', 'first', None), ('А второй?', 'second', None),
+            ('А третий образец?', 'third', None), ('У самого широкого?', 'widest', None),
+            ('А самая низкая деталь?', 'shortest', None),
+            ('Какая высота?', None, 'height'), ('Насколько сжался?', None, 'compression'),
+            ('Какой из них?', None, None), ('А какая из них?', None, None),
+        ):
+            self.assertInspect(text, selector, axis)
+
+    def test_no_inspection_from_a_statement_or_another_request(self):
+        for text in (
+            'Он сжался.', 'Сдвинулся второй', 'Первая деталь сжалась', 'Насколько он устал?',
+            'Какой из них твой?', 'А он почему?', 'А он сдвинулся?', 'А он высокий?',
+            'Насколько сожмётся второй?', 'Какая ширина у самой высокой башни?',
+            'Какая высота у первого робота?', 'Первый и второй?', 'Высота второго и третьего?',
+            'Глубина и ширина второго?', 'Насколько сжался четвёртый?', 'А у пятого?',
+            'Насколько сжался первый или второй?', 'Насколько второй сдвинулся третий?',
+            'Насколько не сжался второй?', 'Сожми первый', 'Сдвинь его',
+            'Если он сжался', 'Если можешь, его размеры?', '«Насколько он сжался?»',
+            'Объясни что значит его размеры', 'А он? Подними его', 'А он и включи мотор',
+            'Второй сдвиг', 'Его робот', 'Третий этаж', 'А у него какая зарплата?',
+        ):
+            self.assertIsNone(parse(text, context=True), text)
+
     def test_cannot_invent_missing_referents_or_reverse_goal(self):
         for text in (
             'Сравни эти детали по сжатию', 'Сравни три детали из моей мастерской',

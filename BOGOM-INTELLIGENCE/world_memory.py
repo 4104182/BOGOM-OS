@@ -31,6 +31,7 @@ def replay_world(record,history):
         return Reading(q,**event['reading'])
     session=Deliberation if record['schema']==SCHEMA_2 else Session
     trial=session(scope_of(record),history)
+    trial.replay_record=record
     confirmed=trial.run(read)
     if encode(confirmed)!=encode(record):
         raise ValueError('world replay mismatch')
@@ -41,10 +42,20 @@ def retain(history,record):
     # Неуспешная попытка остаётся в журнале. Её оценки не меняют рабочие гипотезы.
     if (record.get('source')!='virtual' or record.get('command_ready') is not False
             or record.get('status')!='reached' or record.get('schema') not in (SCHEMA,SCHEMA_2)
+            or ('influence' in record and not record['influence']['reached_by_action'])
             or any(v.get('stop') for v in record.get('reviews',()))):
         return history
+    versions=record['versions']
+    if 'motion_review' in record:
+        # После смены режима только последняя версия может стать гипотезой
+        # для новой попытки. Первичные события и прежние версии остаются в runs.
+        checks=record['motion_review']['versions']
+        if (not checks or len(checks)!=len(versions)
+                or checks[-1]['status'] not in ('improved','consistent')):
+            return history
+        versions=versions[-1:]
     updated=list(history)
-    for version in record['versions']:
+    for version in versions:
         item={key:version[key] for key in ('origin','model')}
         updated=[item]+[old for old in updated if old['model']!=item['model']]
     return updated[:4]
@@ -71,17 +82,17 @@ class Worlds:
     def connect(self):
         return sqlite3.connect(self.path,timeout=.5)
 
-    def history(self,db,key):
+    def history(self,db,key,through=None):
         history=[]
         latest=None
         last_id=0
         # Каждый эпизод содержит полный снимок доступных тогда гипотез.
         # Пересчитываем последние четыре серии вместе с неудачными попытками.
-        start=db.execute('SELECT id FROM runs WHERE scope=? ORDER BY id DESC LIMIT 1 OFFSET 3',
-                         (key,)).fetchone()
+        start=db.execute('SELECT id FROM runs WHERE scope=? AND (? IS NULL OR id<=?) ORDER BY id DESC LIMIT 1 OFFSET 3',
+                         (key,through,through)).fetchone()
         for index,session,payload,checksum in db.execute(
-                'SELECT id,session,record,checksum FROM runs WHERE scope=? AND id>=? ORDER BY id',
-                (key,start[0] if start else 0)):
+                'SELECT id,session,record,checksum FROM runs WHERE scope=? AND id>=? AND (? IS NULL OR id<=?) ORDER BY id',
+                (key,start[0] if start else 0,through,through)):
             if sha256(payload.encode()).hexdigest()!=checksum:
                 raise ValueError('damaged world journal')
             stored=json.loads(payload)
@@ -100,6 +111,18 @@ class Worlds:
             history=retain(history,latest)
             last_id=index
         return last_id,history,latest
+
+    def recall(self,session):
+        """Повтор строго до указанной попытки. Следующая не заменяет прошлую."""
+        with closing(self.connect()) as db:
+            db.execute('BEGIN')
+            row=db.execute('SELECT id,scope FROM runs WHERE session=?',(session,)).fetchone()
+            if row:
+                index,_,result=self.history(db,row[1],through=row[0])
+                if index!=row[0] or result['scope']['session']!=session:
+                    raise ValueError('wrong world session')
+                return result
+            return None
 
     def latest(self):
         with closing(self.connect()) as db:

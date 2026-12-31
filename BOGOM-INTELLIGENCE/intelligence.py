@@ -166,6 +166,95 @@ class Intelligence:
         return Experiment(station,seed,budget,hints,reference)
 
     @staticmethod
+    def passage_test(folder, identity, size=20, *, replay=False):
+        """Свободен ли прямой путь в конкретной виртуальной сборке."""
+        from cause_memory import route
+        from semantic_memory import Meanings
+        return route(Meanings(folder), identity, size, replay=replay)
+
+    @staticmethod
+    def test_relation(folder, identity, *, replay=False):
+        """Идентификатор записи, в которой впервые предложено отношение."""
+        from cause_memory import relation
+        from semantic_memory import Meanings
+        return relation(Meanings(folder), identity, replay=replay)
+
+    @staticmethod
+    def analogies(folder):
+        """Перенос проверяемых отношений между задачами этого профиля."""
+        from analogy_memory import Analogies
+        from semantic_memory import Meanings
+        return Analogies(Meanings(folder))
+
+    @staticmethod
+    def information(folder):
+        """Поиск различающих наблюдений по текущей задаче и доступным операциям."""
+        from information_memory import Information
+        from semantic_memory import Meanings
+        return Information(Meanings(folder))
+
+    @staticmethod
+    def hypotheses(folder):
+        """Объяснения события и проверка на изолированных копиях."""
+        from hypothesis_memory import Hypotheses
+        from semantic_memory import Meanings
+        return Hypotheses(Meanings(folder))
+
+    @staticmethod
+    def inner_world(folder):
+        """Прогноз и проверка цепочек действий по общей памяти событий."""
+        from inner_memory import InnerWorlds
+        from semantic_memory import Meanings
+        return InnerWorlds(Meanings(folder))
+
+    @staticmethod
+    def explain_event(folder,name,scope,read,*,roots,values=None,budget=252,extra_mount=None):
+        """На копиях доступны также взаимные перестановки предметов и креплений.
+        При расхождении в самом начале меняем вопрос, сохраняя общий счёт проб.
+        """
+        from hypothesis_origin import discover
+        api = Intelligence.hypotheses(folder)
+        observation = api.investigate(name,scope,read,roots=roots,values=values,budget=budget)
+        spent = observation.get('spent',0)
+        origin = None
+        if observation['status']=='changed_baseline' and spent==1:
+            # Сбой посреди серии может означать дрейф. Такой опыт не продолжаем.
+            origin = discover(api,name,read,roots,values,extra_mount,budget-spent,
+                              anchor=observation['episode'])
+            spent += origin.get('spent',0)
+        return dict(observation=observation,origin=origin,spent=spent,executable=False)
+
+    @staticmethod
+    def abstractions(folder):
+        """Понятия, выведенные из задач и опытов данного профиля."""
+        return Intelligence.analogies(folder).concepts()
+
+    @staticmethod
+    def missing_concepts(folder,name,*,record=True):
+        """Объяснение пробела и следующий вопрос. При записи прогноз фиксируется до ответа."""
+        return Intelligence.analogies(folder).diagnose(name,record=record)
+
+    @staticmethod
+    def expand_reasoning(folder,name,observe,*,source,limit=64,review=None,review_source=None):
+        """От аналогий к новому представлению. Контроль получает только входы после фиксации."""
+        return Intelligence.analogies(folder).investigate(
+            name,observe,source=source,limit=limit,review=review,review_source=review_source)
+
+    @staticmethod
+    def discoveries(folder):
+        """Свойства и связи по зафиксированным пробам этого профиля."""
+        from facet_memory import Notebook
+        from semantic_memory import Meanings
+        return Notebook(Meanings(folder))
+
+    @staticmethod
+    def functional_concepts(folder):
+        """Пересчитать группы по исходам испытаний в этом профиле."""
+        from affordances import Experience
+        from semantic_memory import Meanings
+        return Experience(Meanings(folder))
+
+    @staticmethod
     def physical_concepts(folder):
         """Перестраиваем физические понятия по проверенным наблюдениям."""
         from concept_memory import Library
@@ -191,6 +280,12 @@ class Intelligence:
         if journal is not None:
             return journal.study(scope,sensor)
         return Deliberation(scope).run(sensor)
+
+    @staticmethod
+    def journeys(folder):
+        """Перенос проверяемых гипотез между виртуальными установками."""
+        from world_return import Journeys
+        return Journeys(folder)
 
     @staticmethod
     def think(record,goal=None,*,step=0):
@@ -250,9 +345,27 @@ class Intelligence:
         return Transfer(folder)
 
     @staticmethod
+    def surface_comparison(session, body, subjects, sites, *, order=None):
+        """Сравнение двух образцов по согласованной карте виртуальных участков."""
+        from contact_coverage import Survey
+        return Survey(session,body,subjects,sites,order=order)
+
+    @staticmethod
     def comparisons(folder, **options):
         from comparison_cycle import Comparison
         return Comparison(folder, **options)
+
+    def _conversation(self):
+        from semantic_dialogue import Conversation
+        if not hasattr(self, 'semantics'):
+            self.semantics = Conversation(self.folder)
+        return self.semantics
+
+    def semantic_scene(self, world, before, title):
+        return self._conversation().scene(world, before, title)
+
+    def semantic_turn(self, dialogue, turn):
+        return self._conversation().handle(dialogue, turn)
 
     def comparison_dialogue(self,raw):
         from comparison_dialogue import answer
@@ -298,7 +411,9 @@ class Intelligence:
         from object_profiles import report
         return report(self.folder,labels or {})
 
-    def __init__(self,folder,native,core=None):
+    def __init__(self,folder,native,core=None,*,comparison_witnesses=None):
+        # Адаптеры журналов задаёт приложение, подключившее виртуальный стенд.
+        self.comparison_witnesses=dict(comparison_witnesses or {})
         self.folder=Path(folder)
         self.core=core
         from learning_goals import Scheduler
@@ -340,7 +455,7 @@ class Intelligence:
         except OSError:pass
 
     def summary(self):
-        return dict(version='2.1.0-alpha.3',pid=self.pid,updated=time.time(),state=self.phase,error=self.error,
+        return dict(version='2.2.0-alpha.1',pid=self.pid,updated=time.time(),state=self.phase,error=self.error,
                     enabled=self.enabled,prior=self.gpu["checksum"] if self.gpu else None,
                     language=self.language.summary() if self.language else None,
                     streams={k:v.status() for k,v in self.current.items()})

@@ -34,10 +34,12 @@ def exchange(sensor,q):
 
 
 def contacts(station,body,seed,sensor,model,instrument,choose):
+    from terminal_fixture import dispatch
     t=Transfer(station,body,seed,model)
     sources=None
     signals={}
     while (q:=t.next()) is not None:
+        dispatch(body,instrument,q)
         packet=exchange(sensor,envelope(station,body,kind='contact',instrument=instrument,request=asdict(q)))
         deps=packet.get('dependencies')
         if (type(deps) is not list or not deps or len(deps)>8 or

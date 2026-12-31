@@ -61,3 +61,13 @@ python3 -IB docs/lab/record.py path/to/BOGOM-OS
 В каждой строке `readings_mm` одного образца идут прогноз и замеры A и B. Для геометрии `rings_mm` задаёт два радиуса и высоту кольца. Значения приведены в миллиметрах.
 
 For each gripper, a row of `readings_mm` gives one sample’s forecast, check A and check B. Each row of `rings_mm` gives two radii and a height. Both use millimetres.
+
+### Автоматические проверки · Continuous integration
+
+Для локального повтора запустите `python3 -IB tools/run_tests.py` из корня проекта с CPython 3.12 и компилятором C++17. По умолчанию работают до четырёх процессов. Задать предел можно параметром `--jobs 2`. Каждый модуль получает собственный процесс и временный каталог. Список тестов сверяется с обычным поиском `unittest`. Проверки [TOUCH и оболочки](CORE.ru.md#тесты-проекта-и-рабочий-стол) запускаются отдельно.
+
+[CORE](.github/workflows/check.yml) всегда проверяет состав поставки, номер версии, запуск, короткую запись команд и синтаксис JavaScript. Для правок только текста и оформления действует [узкий список путей](tools/ci_scope.py). Изменения кода и тестовых данных, неизвестная база сравнения, теги и ручные запуски проходят полную проверку. В журнале каждой платформы видны время и результат по модулям.
+
+Run `python3 -IB tools/run_tests.py` from the repository root with CPython 3.12 and a C++17 compiler. The runner uses up to four workers by default. Use `--jobs 2` to limit parallelism. Each module runs in a fresh process with a private temporary directory. The runner checks test IDs against standard `unittest` discovery. Run the [TOUCH and desktop checks](CORE.md#project-tests-and-desktop) separately.
+
+The [CORE workflow](.github/workflows/check.yml) always checks the package inventory, version, startup, a short command trace and JavaScript syntax. A [small allowlist](tools/ci_scope.py) identifies presentation-only changes. Code changes, test data, unknown comparison bases, tags and manual runs trigger the full matrix. Expand the log groups to see each module’s timing and results.

@@ -32,10 +32,73 @@ _DIMENSIONS = {
     'widest': r'шире|самый широкий|самая широкая',
     'narrowest': r'уже|самый узкий|самая узкая',
 }
+_REFERENCES = {
+    'first': ('первый', 'первая', 'первого', 'первой'),
+    'second': ('второй', 'вторая', 'второго', 'второй'),
+    'third': ('третий', 'третья', 'третьего', 'третьей'),
+    'tallest': ('самый высокий', 'самая высокая', 'самого высокого', 'самой высокой'),
+    'shortest': ('самый низкий', 'самая низкая', 'самого низкого', 'самой низкой'),
+    'widest': ('самый широкий', 'самая широкая', 'самого широкого', 'самой широкой'),
+    'narrowest': ('самый узкий', 'самая узкая', 'самого узкого', 'самой узкой'),
+}
+_SUBJECT = {'он': 'it', 'она': 'it'}
+_GENITIVE = {}
+for _key, (_m, _f, _mg, _fg) in _REFERENCES.items():
+    for _suffix in ('', ' образец', ' предмет'):
+        _SUBJECT[_m+_suffix] = _key
+    for _suffix in ('', ' образца', ' предмета'):
+        _GENITIVE[_mg+_suffix] = _key
+    _SUBJECT[_f] = _SUBJECT[_f+' деталь'] = _key
+    _GENITIVE[_fg] = _GENITIVE[_fg+' детали'] = _key
+_OWNER = {'у '+name: key for name, key in _GENITIVE.items()}
+_OWNER.update({'у него': 'it', 'у нее': 'it', 'его': 'it', 'ее': 'it'})
+_AFTER_MEASURE = {**_OWNER, **_GENITIVE}
+_AMOUNT = r'(?:насколько|на сколько(?: миллиметров| мм)?)'
+_MEASURES = (
+    ('compression', _AMOUNT, r'сжал(?:ся|ась)'),
+    ('shift', _AMOUNT, r'(?:сдвинул|сместил)(?:ся|ась)'),
+    ('compression', r'какое|каково', r'сжатие'),
+    ('shift', r'какой|каков', r'(?:боковой )?сдвиг'),
+    ('shift', r'какое|каково', r'(?:боковое )?смещение'),
+    ('height', r'какая|какова', 'высота'),
+    ('width', r'какая|какова', 'ширина'),
+    ('depth', r'какая|какова', 'глубина'),
+    ('sizes', r'какие|каковы', 'размеры'),
+)
 
 
 def _intent(action, count=None, criterion=None):
     return dict(action=action, count=count, criterion=criterion)
+
+
+def _inspect(text):
+    """Разрешение ссылки и выбор пропущенного свойства остаются за диалогом."""
+    def goal(selector=None, criterion=None):
+        return dict(_intent('inspect', criterion=criterion), selector=selector)
+
+    if text in ('какой из них', 'какая из них'):
+        return goal()
+    if text in _SUBJECT:
+        return goal(_SUBJECT[text])
+    if text.startswith('у ') and text in _OWNER:
+        return goal(_OWNER[text])
+    for axis, question, measure in _MEASURES:
+        verb = question == _AMOUNT
+        references = _SUBJECT if verb else _OWNER
+        # У глагола вопрос обязателен. «Он сжался» может быть репликой пользователя.
+        ask = rf'(?:{question})'
+        phrase = rf'{ask} {measure}' if verb else rf'(?:{ask} )?{measure}'
+        if re.fullmatch(phrase, text):
+            return goal(criterion=axis)
+        # «Второй насколько сжался», «насколько второй сжался», «насколько сжался второй».
+        # Родительный без «у» допустим после свойства, например «ширина второго».
+        for pattern, forms in ((rf'(.+?) {phrase}', references),
+                               (rf'{ask} (.+) {measure}', references),
+                               (rf'{phrase} (.+)', _SUBJECT if verb else _AFTER_MEASURE)):
+            match = re.fullmatch(pattern, text)
+            if match and match[1] in forms:
+                return goal(forms[match[1]], axis)
+    return None
 
 
 def _axis(part):
@@ -75,7 +138,7 @@ def _comparison(text, *, question=False):
     return None
 
 
-def parse(raw, *, pending=False, context=False):
+def parse(raw, *, pending=False, context=False, reviewing=False):
     """None оставляет фразу обычному чату. Незаполненные поля требуют уточнения."""
     if not isinstance(raw, str) or not raw or len(raw) > 400:
         return None
@@ -90,7 +153,7 @@ def parse(raw, *, pending=False, context=False):
     if text in _EXISTING:
         return None
     if text == 'вспомни последнее сравнение образцов':
-        return _intent('recall')
+        return _intent('latest' if context else 'recall')
     request = text.removeprefix(_STAND+' ').removesuffix(' '+_STAND)
     match = _REQUEST.fullmatch(request)
     if match:
@@ -119,12 +182,32 @@ def parse(raw, *, pending=False, context=False):
             return _intent('compare', criterion=criterion)
     if not context:
         return None
+    if re.fullmatch(r'проверь(?: (?:это|действие|выполнение действия|факт контакта))? '
+                    r'(?:другим|независимым) способом', short):
+        return _intent('independent')
+    if re.fullmatch(r'как (?:еще (?:ты )?можешь|ты еще можешь|еще можно) '
+                    r'(?:(?:это|действие) проверить|проверить(?: (?:это|действие))?)', short):
+        return _intent('alternative')
+    if reviewing and re.fullmatch(r'как (?:ты )?проверил', short):
+        return _intent('verification')
+    if re.fullmatch(r'(?:(?:действительно ли )?(?:действие|действие на стенде) '
+                    r'(?:(?:действительно|точно) )?(?:было )?выполнено|'
+                    r'выполнено ли действие|было ли выполнено действие|'
+                    r'ты (?:действительно |точно )?выполнил действие|'
+                    r'был ли контакт(?: с образцом)?|подтверждено ли выполнение действия)', short):
+        return _intent('execution')
+    if re.fullmatch(r'как (?:ты )?это проверил', short):
+        return _intent('verification')
+    if re.fullmatch(r'как (?:ты )?проверил (?:выполнение действия|факт контакта)', short):
+        return _intent('verification', criterion='execution')
+    if short in ('проведи опыт заново', 'повтори опыт заново'):
+        return _intent('retest')
     if short in ('почему', 'почему именно он', 'почему такой выбор', 'объясни выбор'):
         return _intent('why')
-    if re.fullmatch(r'(?:как (?:ты )?(?:это )?проверил|что (?:ты )?сравнивал|'
+    if re.fullmatch(r'(?:как (?:ты )?проверил|что (?:ты )?сравнивал|'
                     r'что (?:ты )?сравнил|напомни результат сравнения)', short):
         return _intent('recall')
-    if short in ('проверь еще раз', 'повтори сравнение', 'перепроверь сравнение'):
+    if short in ('проверь еще раз', 'перепроверь еще раз', 'повтори сравнение', 'перепроверь сравнение'):
         return _intent('repeat')
     if short in ('какие у них размеры', 'какие размеры у образцов', 'каковы их размеры'):
         return _intent('geometry', criterion='sizes')
@@ -134,4 +217,4 @@ def parse(raw, *, pending=False, context=False):
     criterion = _criterion(short)
     if criterion:
         return _intent('refine', criterion=criterion)
-    return None
+    return _inspect(short)

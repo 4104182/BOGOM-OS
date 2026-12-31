@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Изучение одного внешнего предмета по измерениям. Нет доступа к модели стенда или приводам."""
+from __future__ import annotations
 from dataclasses import dataclass
 import math
 from statistics import median

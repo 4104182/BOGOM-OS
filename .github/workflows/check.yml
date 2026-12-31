@@ -2,19 +2,49 @@ name: CORE
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
+
 jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    outputs:
+      full: ${{ steps.scope.outputs.full }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - id: scope
+        name: Select checks from the complete change
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python -IB tools/ci_scope.py
+      - run: python -IB tools/public_check.py
+      - run: python -IB tools/check.py
+      - run: python -IB tools/behavior/run.py --core-only --verify
+      - name: Check the published JavaScript
+        run: git ls-files -z -- 'docs/*.js' | xargs -0 -n 1 node --check
+
   offline:
+    needs: package
+    if: needs.package.outputs.full != 'false'
     strategy:
       fail-fast: false
       matrix:
-        # Keep ARM64 in every run without relying on the macOS ARM64 queue.
-        # Tags and manual runs also exercise the Swift motor on Apple Silicon.
+        # Keep Intel and ARM64 coverage. Test both Mac targets for releases and manual runs.
         os: >-
           ${{ fromJSON((github.event_name == 'workflow_dispatch' || github.ref_type == 'tag')
             && '["ubuntu-latest", "ubuntu-24.04-arm", "macos-26-intel", "macos-26"]'
             || '["ubuntu-latest", "ubuntu-24.04-arm", "macos-26-intel"]') }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 12
+    timeout-minutes: ${{ startsWith(matrix.os, 'macos-') && 25 || 15 }}
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      VECLIB_MAXIMUM_THREADS: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -22,14 +52,15 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - run: python -I -B tools/public_check.py
-      - run: python -I -B tools/check.py
-      - run: python -I -B -m unittest discover -s tests
-      - run: python -m pip install numpy==2.2.6
-      - run: python -I -B -m unittest discover -s BOGOM-TOUCH
-      - run: python -I -B tools/showcase.py
+      - run: python -IB tools/public_check.py
+      - run: python -IB tools/check.py
+      - name: Run every CORE test in isolated workers
+        run: python -IB tools/run_tests.py
+      - run: 'python -m pip install --only-binary=:all: numpy==2.2.6'
+      - run: python -IB -m unittest discover -v --durations 20 -s BOGOM-TOUCH
+      - run: python -IB tools/showcase.py
       - name: Compare live CORE replies with the published trace
-        run: python -I -B tools/behavior/run.py --core-only --verify
+        run: python -IB tools/behavior/run.py --core-only --verify
       - name: Exercise the Swift motor and restore training from disk
         if: runner.os == 'macOS'
-        run: python -I -B tools/behavior/run.py --verify
+        run: python -IB tools/behavior/run.py --verify

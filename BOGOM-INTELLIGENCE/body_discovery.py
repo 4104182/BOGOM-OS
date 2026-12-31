@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Границы управляемого движения, передача веса и закон податливости виртуального тела."""
+from __future__ import annotations
 from dataclasses import dataclass,asdict
 import math
 from statistics import median

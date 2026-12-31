@@ -114,7 +114,8 @@ class DesktopSession:
             self.intelligence.observe_world(now,self.particles,external=now<=self.particles.contact_until)
         turn=request.get("turn")
         old=(self.dialogue.form,self.dialogue.cloud,self.dialogue.preview)
-        reply = self.dialogue.handle(turn)
+        memory = getattr(self.intelligence, 'semantic_turn', None)
+        reply = memory(self.dialogue, turn) if memory and turn else self.dialogue.handle(turn)
         d=self.dialogue
         if self.intelligence and (old!=(d.form,d.cloud,d.preview) or self.motor.enabled!=self.intelligence.enabled or d.paused):
             self.intelligence.clear()

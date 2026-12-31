@@ -1,4 +1,4 @@
-# BOGOM CORE 2.1.0-alpha.3 · neutral runtime
+# BOGOM CORE 2.2.0-alpha.1 · neutral runtime
 
 [Русский](CORE.ru.md) · [License](LICENSE) · [Tests](tests/test_neutral_boot.py)
 
@@ -6,9 +6,9 @@ CORE runs without a personal profile, SOUL or model weights. The bundled Text3D 
 
 ## Start
 
-Download the [2.1.0-alpha.3 source ZIP](https://github.com/BogomSPB/BOGOM-OS/releases/download/v2.1.0-alpha.3/BOGOM-OS-2.1.0-alpha.3.zip) and extract it into an empty directory. [Release notes and checksum](https://github.com/BogomSPB/BOGOM-OS/releases/tag/v2.1.0-alpha.3) · [Development branch](https://github.com/BogomSPB/BOGOM-OS/tree/main)
+Download the [2.2.0-alpha.1 source ZIP](https://github.com/BogomSPB/BOGOM-OS/releases/download/v2.2.0-alpha.1/BOGOM-OS-2.2.0-alpha.1.zip) and extract it into an empty directory. [Release notes and checksum](https://github.com/BogomSPB/BOGOM-OS/releases/tag/v2.2.0-alpha.1) · [Development branch](https://github.com/BogomSPB/BOGOM-OS/tree/main)
 
-Open the `BOGOM-OS` folder containing `versions.json` in your terminal. Run `python3 -I -B tools/check.py`. Expect `BOGOM OS 2.1.0-alpha.3 OK 2`. [Report a run or an error](https://github.com/BogomSPB/BOGOM-OS/issues/1).
+Open the `BOGOM-OS` folder containing `versions.json` in your terminal. Run `python3 -I -B tools/check.py`. Expect `BOGOM OS 2.2.0-alpha.1 OK 2`. [Report a run or an error](https://github.com/BogomSPB/BOGOM-OS/issues/1).
 
 To inspect the status and restart in detail, run both commands from that same folder.
 
@@ -17,9 +17,28 @@ python3 -E -s -S -B BOGOM-CORE/v2/corectl.py status
 python3 -E -s -S -B BOGOM-CORE/v2/local_core.py
 ```
 
-The status JSON should show `core_release` as `2.1.0-alpha.3`, `mode` as `ready` and `identity` as `neutral`. The protocol version in `core_version` is 2. Vision, motion, local text and network sync are optional and can be unavailable.
+The status JSON should show `core_release` as `2.2.0-alpha.1`, `mode` as `ready` and `identity` as `neutral`. The protocol version in `core_version` is 2. Vision, motion, local text and network sync are optional and can be unavailable.
 
 The second command opens a temporary installation twice. Expect `new_boot` and `durable_receipt.replayed` to be true. The same request reads a saved receipt after the restart. The value of `personal_profile` stays `not_opened`. The demo removes its temporary files on normal exit.
+
+## Memory and prediction
+
+From the repository root, run these two focused checks for 2.2. Both run on the CPU with temporary data and no graphical desktop.
+
+```sh
+python3 -IB -m unittest discover -s tests -p test_semantic_memory.py
+python3 -IB -m unittest discover -s tests -p test_inner_explanation.py
+```
+
+The [memory suite](tests/test_semantic_memory.py) links a new name to a 3D shape, reopens the journal and corrects the description. The [prediction suite](tests/test_inner_explanation.py) checks predictions about a choice recorded before the conditions change. Each successful suite ends with `OK`.
+
+## Upgrading from 2.1.0-alpha.3
+
+Keep a copy of the old journal. When an earlier comparison lacks execution evidence, `history(series)[0]["legacy_choice"]` preserves the old answer. The current review returns `execution = missing` and defers the choice. An explicit [retest](BOGOM-INTELLIGENCE/comparison_cycle.py) creates a separate series. Confirmation covers the tested virtual contacts only.
+
+## Verify the download
+
+Download the named ZIP and `SHA256SUMS` from the release. Run `shasum -a 256 -c SHA256SUMS` in their directory. Compare the digest with the verified signed tag message. The checksum applies only to the named ZIP. GitHub generates its source snapshots separately.
 
 ## Compare three virtual samples
 
@@ -36,7 +55,7 @@ BOGOM INTELLIGENCE records its predictions before the simulated grippers measure
 - `defer` means the core withheld its choice. Read `reason` for the cause. The initial `proposal` can still be present.
 - `hardware` and `command_ready` stay `false`. This exercise uses simulated contact only.
 
-[Compare the readings](https://bogomspb.github.io/BOGOM-OS/#lab) from the alpha.3 replay. With the default seed, compression gave `choice = 2` (sample 3) and shift gave `choice = null` with `reason = uncertain`. Try `--count 2` for a pair. Run `python3 -IB tools/compare_samples.py --help` for all options.
+[Compare the readings](https://bogomspb.github.io/BOGOM-OS/#lab) from the 2.1.0-alpha.3 replay. With the default seed, compression gave `choice = 2` (sample 3) and shift gave `choice = null` with `reason = uncertain`. Try `--count 2` for a pair. Run `python3 -IB tools/compare_samples.py --help` for all options.
 
 ## Test and rebuild
 

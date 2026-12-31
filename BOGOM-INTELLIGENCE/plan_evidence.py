@@ -1,10 +1,20 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Основания решения. Пересмотр добавляет запись со ссылкой на предыдущую."""
 from hashlib import sha256
+from itertools import zip_longest
 import math
 
 from experiment_memory import encode
 from world_model import MARGIN,add,delta,scale
+
+
+def aligned(*streams):
+    """Сверяем каждую позицию и не теряем хвост более длинной записи на Python 3.9."""
+    absent = object()
+    for row in zip_longest(*streams, fillvalue=absent):
+        if any(value is absent for value in row):
+            raise ValueError('incomplete paired observations')
+        yield row
 
 
 def digest(value):

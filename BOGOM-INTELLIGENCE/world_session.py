@@ -13,8 +13,8 @@ EXAM=((-3.2,1.3,1.2),(1.6,2.4,-2.7),(1.8,1.5,3.3))
 LIMIT=180
 
 
-def valid(model,rows):
-    return all(max(model.errors(u,r.encoder,r.object_motion).values())<=ERROR
+def valid(model,rows,tolerance=ERROR):
+    return all(max(model.errors(u,r.encoder,r.object_motion).values())<=tolerance
                for u,r in rows)
 
 
@@ -80,17 +80,27 @@ class Session:
         prior=[(v['origin'],Dynamics(**v['model'])) for v in self.history]
         if before:
             prior=[(q['origin'],Dynamics(**q['model'])) for q in reversed(self.versions)]+prior
-        selection=self.test(SCREEN,'check_prior') if prior else []
+        # При первичной проверке переноса эти же три положительных хода
+        # вместе с обратными годятся для полной повторной калибровки.
+        # При смене режима в пути и для прежних журналов план не меняется.
+        paired=(not before and bool(prior) and
+                all(x.get('screen')=='paired-axes' for x in self.history))
+        signals=tuple(scale(u,3.) for u in AXES) if paired else SCREEN
+        selection=self.test(signals,'check_prior') if prior else []
         origin=None
         candidate=None
         for key,model in prior:
-            if valid(model,selection):
+            # Составные гипотезы двух установок сверяем строже обычного
+            # допуска маршрута. Точность относится к виртуальной шкале в мм.
+            if valid(model,selection,.01 if key.startswith('join:') else ERROR):
                 origin,candidate=key,model
                 break
         if candidate is None:
             pairs=[]
-            for unit in AXES:
-                pairs.append(tuple(self.request('probe',scale(unit,k),'identify') for k in (3.,-3.)))
+            for i,unit in enumerate(AXES):
+                positive=selection[i][1] if paired else self.request('probe',scale(unit,3.),'identify')
+                negative=self.request('probe',scale(unit,-3.),'identify')
+                pairs.append((positive,negative))
             candidate=identify(pairs)
             if not valid(candidate,[(scale(AXES[i],k),r) for i,pair in enumerate(pairs)
                                    for k,r in zip((3.,-3.),pair)]):

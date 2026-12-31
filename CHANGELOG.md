@@ -1,5 +1,17 @@
 # Changelog · Изменения
 
+## 2.2.0-alpha.1 · Developer alpha / Альфа-версия для разработчиков
+
+- BOGOM INTELLIGENCE connects a name, a 3D shape, the actions performed on it and the source of each observation. Corrections preserve earlier records across restarts.
+- The core can build a model of a virtual task, predict the effect of a change and compare the outcome with its prediction. It can ask for more evidence or leave a question open.
+- Virtual comparisons now track individual contacts. A choice recorded in 2.1.0-alpha.3 remains in the history. If execution evidence is missing, a new trial is required before the choice can be confirmed again.
+
+- BOGOM INTELLIGENCE связывает имя предмета, его форму, действия с ним и источники наблюдений. После исправления и перезапуска прежние записи сохраняются.
+- Ядро строит модель виртуальной задачи, прогнозирует, как изменение условий повлияет на выбор, и сверяет прогноз с результатом. Оно может запросить дополнительные данные или оставить вопрос открытым.
+- При сравнении виртуальных образцов ядро проверяет каждое касание. Старый выбор из 2.1.0-alpha.3 остаётся в истории. Если сведений об исполнении нет, для нового подтверждения нужен повторный опыт.
+
+[CORE guide](CORE.md) · [Руководство](CORE.ru.md) · [Memory](tests/test_semantic_memory.py) · [Model](tests/test_inner_explanation.py) · [Execution](tests/test_execution_review.py)
+
 ## [2.1.0-alpha.3](https://github.com/BogomSPB/BOGOM-OS/releases/tag/v2.1.0-alpha.3) · 2026-12-28
 
 Changes since the first developer alpha. Version 2.1.0-alpha.2 was an internal candidate with no public tag.

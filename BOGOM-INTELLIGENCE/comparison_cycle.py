@@ -2,10 +2,16 @@
 """Одна цель, сцена и история решений для нескольких виртуальных механизмов."""
 from contextlib import closing
 import json
+import secrets
 from pathlib import Path
 
 from comparison_bench import Bench
 from experiment_memory import encode
+import execution_memory as execution
+import probe_ledger
+import surface_trace
+from independent_probe import options
+from terminal_fixture import recording
 from plan_evidence import digest
 from reasoning_bench import UNITS,CHANGE
 from reasoning_memory import Reasoning
@@ -17,6 +23,10 @@ SCHEMA='bogom.comparison/1'
 FIELDS={'planned':CHANGE,'balanced':CHANGE,'compression':('compression',),'shift':('shift',)}
 
 
+class SceneChanged(ValueError):
+    """Ссылка из реплики не соответствует текущему снимку."""
+
+
 def rank(matrix,criterion,weights):
     if criterion in ('balanced','planned'):
         scores=[[distance([r[k] for k in CHANGE],weights) for r in rows] for rows in matrix]
@@ -26,6 +36,11 @@ def rank(matrix,criterion,weights):
 
 
 def evaluate(event,criterion):
+    """Начальный вывод, до поступления более поздних свидетельств."""
+    return _evaluate(event,criterion,execution.Review(event).state())
+
+
+def _evaluate(event,criterion,audit,*,legacy=False):
     """Смена вопроса пересчитывает вывод на тех же показаниях, без нового голоса."""
     frozen=event['preview']
     order=frozen['order']
@@ -36,6 +51,9 @@ def evaluate(event,criterion):
     candidate=rank(forecast,criterion,weights)
     facts=event['facts']
     reason=event['reason']
+    if not reason and not legacy and audit['execution']!='confirmed':
+        reason='execution_'+audit['execution']
+        facts=None
     measured=None
     errors=[]
     if not reason:
@@ -56,7 +74,9 @@ def evaluate(event,criterion):
         elif use_skill and candidate not in frozen['shortlist']:
             reason='skill_conflict'
     details=[]
-    if facts and not reason and len(FIELDS[criterion])==1:
+    # Измеренный диапазон и обоснованность сравнения — разные утверждения.
+    # При малом отрыве можно прочесть измерения, но нельзя назначить победителя.
+    if facts and reason in (None,'uncertain') and len(FIELDS[criterion])==1:
         for i in range(len(frozen['objects'])):
             values=[abs(row[i][criterion]) for v in checks for row in v]
             details.append([min(values),max(values)])
@@ -64,51 +84,151 @@ def evaluate(event,criterion):
                 choice=None if reason else candidate,proposal=candidate,reason=reason,
                 errors=errors,objects=frozen['objects'],forecast=event['forecast'],
                 forecast_cost=frozen['cost'],check_cost=event['check_cost'],
-                response='untrusted' if event['reason'] else 'measured',
+                response='untrusted' if event['reason'] or not facts else 'measured',
                 state='not_inferred',command_ready=False,hardware=False,
+                measurement_scope='tested_contacts',whole_surface_checked=False,
                 bodies=order,series=event['series'],observed=measured,
-                skill_checked=use_skill,intervals_mm=details)
+                skill_checked=use_skill,intervals_mm=details if not reason else [],
+                measured_ranges_mm=details,retry_of=event.get('retry_of'),**audit)
 
 
 class Comparison:
-    def __init__(self,folder,*,bench=None,enabled=lambda:True):
+    def __init__(self,folder,*,bench=None,enabled=lambda:True,witnesses=None):
         self.folder=Path(folder)
         self.skills=Skills(folder)
         self.methods=Reasoning(folder)
         self.bench=bench or Bench()
         self.enabled=enabled
+        self.witnesses=dict(witnesses or {})
+        execution.roots(self.witnesses,self.bench.channels)
         with closing(self.methods.journal.connect()) as db,db:
             db.execute('CREATE TABLE IF NOT EXISTS comparisons('
                        'id INTEGER PRIMARY KEY,parent TEXT, seed INTEGER UNIQUE,'
                        'payload TEXT, checksum TEXT)')
+            execution.install(db)
+            probe_ledger.install(db)
 
     def _read(self,seed=None):
+        """Первичный опыт для воспроизведения. Пересмотр читается через review и history."""
         with closing(self.methods.journal.connect()) as db:
-            row=None
-            link=SCHEMA
-            for index,entry in enumerate(db.execute('SELECT * FROM comparisons ORDER BY id'),1):
-                n,parent,where,raw,key=entry
-                if (index!=n or parent!=link or digest([n,parent,where,raw])!=key):
-                    raise ValueError('damaged comparison journal')
-                link=key
-                if seed is None or seed==where:
-                    row=entry
-            if row is None:
-                return None
-            n,parent,seed,raw,key=row
-            event=json.loads(raw)
-            if (event['series']!=n or event['seed']!=seed or event['schema']!=SCHEMA or
-                    self._freeze(event)!=event['forecast']):
-                raise ValueError('invalid comparison')
-            return event
+            return self._find(db,seed=seed)[0]
 
-    def latest(self):
-        event=self._read()
-        return evaluate(event,event['criterion']) if event else None
+    def _find(self,db,*,series=None,seed=None):
+        row=None
+        link=SCHEMA
+        for index,entry in enumerate(db.execute('SELECT * FROM comparisons ORDER BY id'),1):
+            n,parent,where,raw,key=entry
+            if (index!=n or parent!=link or digest([n,parent,where,raw])!=key):
+                raise ValueError('damaged comparison journal')
+            link=key
+            if (series is None or series==n) and (seed is None or seed==where):
+                row=entry
+        if row is None:
+            return None,None
+        n,parent,seed,raw,key=row
+        event=json.loads(raw)
+        retry=event.get('retry_of')
+        if (event['series']!=n or event['schema'] not in (SCHEMA,execution.VERSION)
+                or self._freeze(event)!=event['forecast']
+                or (retry is None and event['seed']!=seed)
+                or (retry is not None and (seed is not None or retry!=n-1 or retry<1))):
+            raise ValueError('invalid comparison')
+        return event,key
 
     @staticmethod
     def _freeze(event):
-        return digest([event[k] for k in ('schema','seed','series','versions','criterion','preview')])
+        fields=['schema','seed','series','versions','criterion','preview']
+        if event['schema']==execution.VERSION:
+            fields+=['episode','fields','witnesses','retry_of']
+            if 'probe_profile' in event:
+                fields.append('probe_profile')
+        return digest([event[k] for k in fields])
+
+    def _report(self,event,key,criterion,*,current=True,active=False,manual=False):
+        # Адаптер читает архив без блокировки БД. Изменяемые объекты ему не передаём.
+        reader=execution.Review(event)
+        incoming=reader.collect(self.witnesses)
+        with closing(self.methods.journal.connect()) as db,db:
+            db.execute('BEGIN IMMEDIATE' if incoming else 'BEGIN')
+            # Пока читали свидетельство, другой сеанс мог дополнить журнал.
+            if event['schema']==execution.VERSION:
+                audit=execution.Review(event)
+                parent=audit.replay(db,key)
+                fresh=[(root,item) for root,item in incoming if audit.accept(root,item)]
+                audit.append(db,parent,fresh)
+            else:
+                audit=reader
+            if current:
+                last=db.execute('SELECT checksum FROM comparisons ORDER BY id DESC LIMIT 1').fetchone()
+        # Опровержение уже записано, даже если ответ по старой сцене выдавать нельзя.
+        if current and last!=(key,):
+            raise SceneChanged('comparison context has changed')
+        if active:
+            self._check(event['versions'])
+        report=_evaluate(event,criterion,audit.state())
+        return self._attach(event,key,report,current=current,manual=manual)
+
+    def _attach(self,event,key,report,*,current=True,manual=False):
+        with closing(self.methods.journal.connect()) as db,db:
+            db.execute('BEGIN IMMEDIATE')
+            if current and db.execute('SELECT checksum FROM comparisons ORDER BY id DESC LIMIT 1').fetchone()!=(key,):
+                raise SceneChanged('comparison context has changed')
+            if event['schema']==execution.VERSION:
+                head=db.execute('SELECT revision FROM contact_heads WHERE series=?',(event['series'],)).fetchone()
+                if head!=(report['revision'],):
+                    raise SceneChanged('comparison has been revised')
+            return probe_ledger.attach(db,event,key,report,manual=manual,enabled=self.enabled)
+
+    def independent(self,series,*,forecast):
+        """Независимая проба только на сохранённой виртуальной копии данной серии."""
+        with closing(self.methods.journal.connect()) as db:
+            event,key=self._find(db)
+        if not event or event['series']!=series or event['forecast']!=forecast:
+            raise SceneChanged('comparison context has changed')
+        if not self.enabled():
+            raise InterruptedError('paused')
+        return self._report(event,key,event['criterion'],manual=True)
+
+    def latest(self):
+        with closing(self.methods.journal.connect()) as db:
+            event,key=self._find(db)
+        return self._report(event,key,event['criterion']) if event else None
+
+    def review(self,series):
+        """Принять запоздавшие факты и пересчитать в том числе уже прошедшую серию."""
+        with closing(self.methods.journal.connect()) as db:
+            event,key=self._find(db,series=series)
+        if not event:
+            raise SceneChanged('unknown comparison')
+        return self._report(event,key,event['criterion'],current=False)
+
+    def history(self,series,criterion=None):
+        """Вывод на каждом шаге пересмотра. Архив не участвует в выборе."""
+        with closing(self.methods.journal.connect()) as db,db:
+            db.execute('BEGIN')
+            event,key=self._find(db,series=series)
+            if not event:
+                raise SceneChanged('unknown comparison')
+            criterion=criterion or event['criterion']
+            if criterion not in FIELDS or not set(FIELDS[criterion])<=set(event['fields']):
+                raise ValueError('missing forecast')
+            audit=execution.Review(event)
+            states=[audit.state()]
+            if event['schema']==execution.VERSION:
+                audit.replay(db,key,states)
+            reports=[]
+            steps=probe_ledger.revision_steps(db,series,event['criterion'])
+            for state in states:
+                for before in [*steps.get(state['revision'],()),None]:
+                    report=_evaluate(event,criterion,json.loads(encode(state)))
+                    reports.append(dict(probe_ledger.attach(db,event,key,report,before=before),
+                                        historical=True))
+            if event['schema']==SCHEMA:
+                # Только воспроизведение старого правила сравнения. В действующем
+                # выводе всегда остаётся missing, пока нет нового опыта.
+                archived=_evaluate(event,criterion,states[0],legacy=True)
+                reports[0]['legacy_choice']=archived['choice']
+            return reports
 
     def _sources(self):
         plan_id,plan=self.skills.horizon.head()
@@ -127,6 +247,18 @@ class Comparison:
             raise ValueError('changed conditions')
 
     def run(self,seed,count,criterion):
+        return self._run(seed,count,criterion,None)
+
+    def retest(self,series,*,forecast):
+        '''Отдельный прогон виртуальной сцены. Прежняя попытка остаётся в журнале.'''
+        with closing(self.methods.journal.connect()) as db:
+            event,key=self._find(db)
+        if not event or event['series']!=series or event['forecast']!=forecast:
+            raise SceneChanged('comparison context has changed')
+        self._report(event,key,event['criterion'])
+        return self._run(event['seed'],len(event['preview']['objects']),event['criterion'],event)
+
+    def _run(self,seed,count,criterion,prior):
         if (type(seed) is not int or not 10**9<=seed<2*10**9 or
                 type(count) is not int or count not in (2,3) or criterion not in FIELDS):
             raise ValueError('invalid task')
@@ -135,9 +267,12 @@ class Comparison:
             raise InterruptedError('paused')
         if not ready(plan,course):
             raise ValueError('unverified plan')
-        if self._read(seed):
-            raise ValueError('duplicate event')
-        last=self._read()
+        with closing(self.methods.journal.connect()) as db:
+            if prior is None and self._find(db,seed=seed)[0]:
+                raise ValueError('duplicate event')
+            last,_=self._find(db)
+        if prior and (not last or last['forecast']!=prior['forecast']):
+            raise SceneChanged('comparison context has changed')
         n=1 if not last else last['series']+1
         books=self.skills.horizon.course.books()
         order=plan['route']['order']
@@ -162,10 +297,21 @@ class Comparison:
             if ([r['object'] for r in preview['models'][body]]!=[o['id'] for o in preview['objects']]
                     or len(preview['objects'])!=count):
                 raise ValueError('unknown subject')
-        event=dict(schema=SCHEMA,seed=seed,series=n,versions=versions,criterion=criterion,
+        if prior:
+            for a,b in zip(prior['preview']['objects'],preview['objects']):
+                if any(b.get(k)!=v for k,v in a.items()):
+                    raise SceneChanged('different objects')
+        event=dict(schema=execution.VERSION,seed=seed,series=n,versions=versions,criterion=criterion,
+                   episode=secrets.token_hex(16),retry_of=prior['series'] if prior else None,
+                   witnesses=execution.roots(self.witnesses,self.bench.channels),
                    preview=preview,fields=sorted(set.intersection(*(set(m) for m in models.values()))))
+        event['probe_profile']=json.loads(encode(options(self.bench.plates,self.bench.channels,
+                                                      event['witnesses'],self.bench.probe_budget)))
+        event['probe_profile']['surface']=surface_trace.VERSION
         stamp=self._freeze(event)
-        facts,spent,reason=self.bench.verify(books,stamp,preview,seed,self.enabled)
+        with recording() as endpoints:
+            facts,spent,reason=self.bench.verify(books,stamp,preview,seed,self.enabled)
+        event['endpoints']=endpoints
         if stamp!=self._freeze(event):
             raise ValueError('forecast changed during verification')
         if not reason:
@@ -178,7 +324,8 @@ class Comparison:
                     if self.bench.check(books[body],obj,pair,stamp):
                         raise ValueError('invalid binding')
         event.update(forecast=stamp,facts=facts,check_cost=spent,reason=reason)
-        report=evaluate(event,criterion)
+        audit=execution.Review(event)
+        packet=audit.collect(self.witnesses)
         raw=encode(event)
         if len(raw)>250000:
             raise ValueError('comparison too large')
@@ -188,16 +335,25 @@ class Comparison:
             index,parent=db.execute('SELECT id,checksum FROM comparisons ORDER BY id DESC LIMIT 1').fetchone() or (0,SCHEMA)
             if index!=n-1 or not self.enabled():
                 raise ValueError('stale comparison')
-            db.execute('INSERT INTO comparisons VALUES(?,?,?,?,?)',
-                       (n,parent,seed,raw,digest([n,parent,seed,raw])))
-        return report
+            # Только первая попытка владеет уникальным seed. У повтора своя серия,
+            # в её содержимом остаются исходный seed и ссылка на прежний опыт.
+            identity=None if prior else seed
+            key=digest([n,parent,identity,raw])
+            db.execute('INSERT INTO comparisons VALUES(?,?,?,?,?)',(n,parent,identity,raw,key))
+            execution.start(db,n,key)
+            audit.append(db,key,packet)
+            probe_ledger.start(db,n,key)
+        # Отмена дополнительной пробы не должна откатывать основной опыт.
+        report=_evaluate(event,criterion,audit.state())
+        return self._attach(event,key,report)
 
-    def revisit(self,series,criterion,*,historical=False):
-        event=self._read()
-        if not event or series!=event['series'] or criterion not in FIELDS:
+    def revisit(self,series,criterion,*,historical=False,forecast=None):
+        with closing(self.methods.journal.connect()) as db:
+            event,key=self._find(db)
+        if not event or series!=event['series'] or (forecast is not None and forecast!=event['forecast']):
+            raise SceneChanged('comparison context has changed')
+        if criterion not in FIELDS:
             raise ValueError('unknown comparison')
-        if not historical:
-            self._check(event['versions'])
         if not set(FIELDS[criterion])<=set(event['fields']):
             raise ValueError('missing forecast')
-        return evaluate(event,criterion)
+        return self._report(event,key,criterion,active=not historical)

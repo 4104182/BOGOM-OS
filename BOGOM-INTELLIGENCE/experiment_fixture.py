@@ -61,6 +61,9 @@ class Cell:
         self.noise=random.Random(noise_seed)
         self.seq=0
         self.fault=fault
+        self.observation=None
+        self.terminal=None
+        self.imprint=None
 
     def sample(self,r):
         if (type(r) is not Request or type(r.sequence) is not int or r.sequence!=self.seq+1
@@ -93,6 +96,12 @@ class Cell:
             loaded+=.0001
         if self.fault=='coupled' and self.seq>=2:
             l=1-l
+        if self.imprint is not None:
+            self.imprint(self,obj,n,t,l)
+        if self.observation is not None:
+            self.observation.contact(self,obj,n,t,l)
+        if self.terminal is not None:
+            self.terminal(self,obj,n,t,l)
         return Measurement(r.session,r.track,self.seq,n,t,l,width+noise(-2e-6,2e-6),
             loaded+noise(-3e-6,3e-6),gap,max(0.,slide+noise(-1.5e-6,1.5e-6)),restored,
             self.station.margin_m)
@@ -100,13 +109,20 @@ class Cell:
 
 class Gripper:
     """Виртуальные контактные механизмы в одной ячейке. Данные материала остаются здесь."""
-    def __init__(self,station,points,material,noise_seed,body,fault=None):
+    def __init__(self,station,points,material,noise_seed,body,fault=None,*,
+                 instrument=None,observation=None):
         from contact_transfer import BODIES
         self.body=body
         self.profile=BODIES[body]
         self.fault=fault
         self.cell=Cell(station,points,material,noise_seed,fault)
         self.insert=material
+        self.instrument=instrument
+        from terminal_fixture import mount
+        self.cell.terminal=mount(self,points)
+        self.observation=self.cell.observation=observation
+        if observation is not None:
+            observation.attach(self,points)
 
     def sample(self,r):
         from dataclasses import asdict,replace
@@ -126,6 +142,10 @@ class Gripper:
             stiffness=1.85
         self.cell.material=replace(self.insert,friction=self.insert.friction*grip,
                                    stiffness=self.insert.stiffness*stiffness)
+        if self.cell.terminal is not None or self.cell.imprint is not None:
+            self.cell.mounted=self.cell.material
+        if self.observation is not None:
+            self.observation.drive(self,forces)
         data=asdict(self.cell.sample(r))
         gap=data.pop('gap_m')-b.pad_m_per_n*data.pop('normal_n')
         encoder=b.zero+gap*b.ticks_per_m
@@ -133,4 +153,7 @@ class Gripper:
             encoder+=.0002*b.ticks_per_m
         if self.fault=='finger':
             effort[-1]=0.
-        return Packet(self.body,CALIBRATION,effort,encoder,data)
+        packet=Packet(self.body,CALIBRATION,effort,encoder,data)
+        if self.observation is not None:
+            self.observation.deliver(self,packet)
+        return packet

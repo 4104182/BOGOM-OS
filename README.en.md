@@ -1,3 +1,3 @@
 # BOGOM OS
 
-[English documentation and quick start](README.md) · [Русская версия](README.ru.md)
+[English project overview](README.md) · [Getting started](CORE.md) · [Русская версия](README.ru.md)

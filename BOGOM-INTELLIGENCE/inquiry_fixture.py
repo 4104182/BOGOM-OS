@@ -21,6 +21,7 @@ class ContactCell:
         self.shared=shared
         self.devices={}
         self.probes=set()
+        self.observation=None
 
     def pulse(self,word):
         # Каждое слово начинается с одинакового состояния виртуальной накладки.
@@ -61,7 +62,8 @@ class ContactCell:
             raise ValueError('unknown instrument')
         if index not in self.devices:
             self.devices[index]=Gripper(self.station,self.points,self.material,
-                                    self.noise+index*37391,self.body,self.regime)
+                                    self.noise+index*37391,self.body,self.regime,
+                                    instrument=index,observation=self.observation)
         device=self.devices[index]
         request=Request(**q['request'])
         # Третий режим меняет отклик только при проверочной нагрузке.
