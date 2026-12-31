@@ -67,7 +67,7 @@ Contributions are welcome in English and Russian. Base changes on `main`. Includ
 
 Donations help fund development of the open-source core, API access and equipment for training and testing.
 
-[Lava.top · USD / EUR](https://app.lava.top/bogom) · [CloudTips · RUB / SBP](https://pay.cloudtips.ru/p/df4be532) · [Donate crypto](https://bogomspb.github.io/BOGOM-OS/crypto/) · BTC, USDT, USDC, ETH, SOL, TRX and RLUSD
+[Donate crypto](https://bogomspb.github.io/BOGOM-OS/crypto/) · [Lava.top](https://app.lava.top/bogom) · [CloudTips](https://pay.cloudtips.ru/p/df4be532)
 
 Labs and companies can [propose a joint experiment](mailto:bogom@vk.com?subject=BOGOM%20OS%20-%20Gripper%20replication), [offer GPU time or hardware](mailto:bogom@vk.com?subject=BOGOM%20OS%20-%20GPU%20or%20hardware) or [fund a series of tests](mailto:bogom@vk.com?subject=BOGOM%20OS%20-%20Sponsor%20a%20test%20series).
 
