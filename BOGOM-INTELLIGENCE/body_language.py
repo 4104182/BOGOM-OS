@@ -59,7 +59,7 @@ class Patterns:
         data = dict(schema=SCHEMA, body=self.body, base=self.base, rules=self.rules)
         data["checksum"] = prior.digest(data)
         db.execute("INSERT OR REPLACE INTO body_language_v1 VALUES (?,?)",
-                   (self.body, json.dumps(data, separators=(",", ":"))))
+                   (self.body, json.dumps(data, separators=(",", ":"), allow_nan=False)))
 
     @staticmethod
     def accepted(tests):

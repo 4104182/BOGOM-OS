@@ -161,4 +161,4 @@ if __name__ == "__main__" and sys.argv[1:] == ["--batch"]:
         except (ValueError, RecursionError):
             request = None
         request = request if isinstance(request, dict) else {}
-        print(json.dumps(budget.particles(request.get("resources"), request.get("scene"))), flush=True)
+        print(json.dumps(budget.particles(request.get("resources"), request.get("scene")), allow_nan=False), flush=True)

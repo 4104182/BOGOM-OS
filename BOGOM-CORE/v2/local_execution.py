@@ -106,7 +106,7 @@ def execute_status(request, *, grant, registry, journal, read_status):
     fingerprint = hashlib.sha256(json.dumps(
         ["local-status-v1", request.origin.device, request.origin.task,
          request.operation, request.target, request.provider], separators=(",", ":")
-    ).encode()).hexdigest()
+    , allow_nan=False).encode()).hexdigest()
     try:
         previous = journal.reserve(request.operation_id, fingerprint)
     except sqlite3.Error:

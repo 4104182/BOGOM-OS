@@ -127,7 +127,7 @@ class PlanCalendar:
 
     def _put(self, db, identifier, data):
         nonce = secrets.token_bytes(12)
-        plain = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode()
+        plain = json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
         record = nonce + self._cipher.encrypt(nonce, plain, _LABEL + identifier.encode())
         db.execute("""INSERT INTO agenda VALUES (?,?) ON CONFLICT(id)
                       DO UPDATE SET record=excluded.record""", (identifier, record))
