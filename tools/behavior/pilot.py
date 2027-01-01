@@ -40,6 +40,10 @@ def run(interactive=False):
                     proc.wait(timeout=5)
                 except subprocess.TimeoutExpired:
                     proc.kill()
+                    try:
+                        proc.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        pass
                     raise
             if proc.returncode:
                 raise RuntimeError('CORE terminated unexpectedly')

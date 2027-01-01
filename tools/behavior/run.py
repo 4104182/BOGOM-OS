@@ -55,50 +55,63 @@ def core():
 
 def measure(exe, path, mode, controller, cloud, previous=None, restore=False):
     with subprocess.Popen([exe,path,mode],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True) as proc:
-        joints = json.loads(proc.stdout.readline(), parse_constant=_reject_constant)
-        controller.attach(cloud,mode,joints)
-        assert controller.body and controller.enabled and not controller.store.error
-        initial = controller.frames
-        if previous:
-            before = json.dumps(controller.plan(), allow_nan=False)
-            controller.read(previous)
-            assert before == json.dumps(controller.plan(), allow_nan=False) and controller.frames == initial
+        try:
+            joints = json.loads(proc.stdout.readline(), parse_constant=_reject_constant)
+            controller.attach(cloud,mode,joints)
+            assert controller.body and controller.enabled and not controller.store.error
+            initial = controller.frames
+            if previous:
+                before = json.dumps(controller.plan(), allow_nan=False)
+                controller.read(previous)
+                assert before == json.dumps(controller.plan(), allow_nan=False) and controller.frames == initial
 
-        def trial(offset,record=False):
-            req = dict(plan=controller.plan(),offset=offset,record=record)
-            print(json.dumps(req, allow_nan=False),file=proc.stdin,flush=True)
-            result = json.loads(proc.stdout.readline(), parse_constant=_reject_constant)
-            assert result['frames']==120 and result['session']==controller.session
-            assert result['adjusted'] > 0 and result['measured'] > 0
-            return result
+            def trial(offset,record=False):
+                req = dict(plan=controller.plan(),offset=offset,record=record)
+                print(json.dumps(req, allow_nan=False),file=proc.stdin,flush=True)
+                result = json.loads(proc.stdout.readline(), parse_constant=_reject_constant)
+                assert result['frames']==120 and result['session']==controller.session
+                assert result['adjusted'] > 0 and result['measured'] > 0
+                return result
 
-        # Проверочная траектория отделена от обучения. Её пакеты не передаются в read.
-        first = trial(600,True)
-        if restore:
+            # Проверочная траектория отделена от обучения. Её пакеты не передаются в read.
+            first = trial(600,True)
+            if restore:
+                proc.stdin.close()
+                assert initial == 480
+                return first
+            assert initial == 0
+            plans = [controller.plan()['model'][:]]
+            errors = [first['error']]
+            for step in range(4):
+                packet = trial(120*step)
+                controller.read(packet)
+                assert controller.frames==120*(step+1)
+                final = trial(600,step==3)
+                plans.append(controller.plan()['model'][:])
+                errors.append(final['error'])
+            controller.flush()
+            assert controller.saved == 480 and errors[-1] < errors[0]
             proc.stdin.close()
-            assert initial == 480
-            return first
-        assert initial == 0
-        plans = [controller.plan()['model'][:]]
-        errors = [first['error']]
-        for step in range(4):
-            packet = trial(120*step)
-            controller.read(packet)
-            assert controller.frames==120*(step+1)
-            final = trial(600,step==3)
-            plans.append(controller.plan()['model'][:])
-            errors.append(final['error'])
-        controller.flush()
-        assert controller.saved == 480 and errors[-1] < errors[0]
-        proc.stdin.close()
-        samples = []
-        for (target,cold),(again,trained) in zip(first['samples'], final['samples']):
-            assert target == again
-            samples.append([target,cold,trained])
-        assert len(samples)==41
-        return dict(plans=plans,roles=[j[1] for j in joints],parents=[j[0] for j in joints], errors=errors,
-                    frames=controller.frames, samples=samples), packet, final
+            samples = []
+            for (target,cold),(again,trained) in zip(first['samples'], final['samples']):
+                assert target == again
+                samples.append([target,cold,trained])
+            assert len(samples)==41
+            return dict(plans=plans,roles=[j[1] for j in joints],parents=[j[0] for j in joints], errors=errors,
+                        frames=controller.frames, samples=samples), packet, final
 
+        finally:
+            if proc.stdin and not proc.stdin.closed:
+                proc.stdin.close()
+            if proc.poll() is None:
+                try:
+                    proc.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    try:
+                        proc.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        pass
 
 def run():
     report = core()
