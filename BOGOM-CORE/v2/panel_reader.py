@@ -37,7 +37,12 @@ def _read(directory):
         if not _private(os.fstat(parent), 0o700):
             raise PermissionError
         fd = os.open(FILE_NAME, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent)
-        with os.fdopen(fd, "rb") as stream:
+        try:
+            stream = os.fdopen(fd, "rb")
+        except BaseException:
+            os.close(fd)
+            raise
+        with stream:
             info = os.fstat(stream.fileno())
             if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
                     or not _private(info, 0o600) or not 0 < info.st_size <= MAX_BYTES):

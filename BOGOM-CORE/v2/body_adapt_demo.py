@@ -51,7 +51,12 @@ class BodyAdaptFixture:
         if path is not None:
             try:
                 fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
-                with os.fdopen(fd, "rb") as source:
+                try:
+                    source = os.fdopen(fd, "rb")
+                except BaseException:
+                    os.close(fd)
+                    raise
+                with source:
                     if stat.S_ISREG(os.fstat(fd).st_mode):
                         data = source.read(4)
                         if sorted(data) == sorted(b"RGB"):
