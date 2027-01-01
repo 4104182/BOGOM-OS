@@ -76,7 +76,7 @@ def main():
             rclpy.spin_once(node,timeout_sec=.1)
             if reader.error:raise SystemExit(reader.error)
             if reader.observer and reader.observer.sample:
-                print(json.dumps(reader.snapshot()))
+                print(json.dumps(reader.snapshot(), allow_nan=False))
                 return
         raise SystemExit('ROS 2 observation timeout')
     finally:

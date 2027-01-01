@@ -65,7 +65,7 @@ def _sync_directory(path):
 
 def _select(root, data):
     with tempfile.NamedTemporaryFile(dir=root, mode="w", delete=False) as out:
-        json.dump(data, out)
+        json.dump(data, out, allow_nan=False)
         out.flush()
         os.fsync(out.fileno())
     os.replace(out.name, root / "selection.json")
@@ -237,7 +237,7 @@ def _watch(child, health, stopping):
         _check_progress(health, current)
         if current["state"] != health["state"] or current["uptime"] - last_log >= 300:
             last_log = current["uptime"]
-            print(json.dumps({"state": current["state"], "uptime": last_log}), flush=True)
+            print(json.dumps({"state": current["state"], "uptime": last_log}, allow_nan=False), flush=True)
         health = current
 
 
@@ -265,7 +265,7 @@ def run(root, current, *, status_dir=None, supervise=False):
             health = _read_health(child.stdout, timeout=30)
             if health["state"] != "ready":
                 raise RuntimeError("core_not_ready")
-            print(json.dumps({"active": current["active"], "health": health}), flush=True)
+            print(json.dumps({"active": current["active"], "health": health}, allow_nan=False), flush=True)
             if supervise:
                 return _watch(child, health, lambda: stopping)
             return child.wait()
@@ -315,7 +315,7 @@ def main():
             if args.command == "run":
                 return run(root, current, status_dir=args.status_dir, supervise=args.supervise)
             result = change(root, args, current, minimum=minimum)
-            print(json.dumps(result, sort_keys=True))
+            print(json.dumps(result, sort_keys=True, allow_nan=False))
     except (OSError, ValueError, RuntimeError, BadZipFile, subprocess.TimeoutExpired, ImportError) as exc:
         parser.exit(2, f"CORE: {exc}\n")
     return 0

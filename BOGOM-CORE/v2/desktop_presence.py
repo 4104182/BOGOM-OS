@@ -174,7 +174,7 @@ def main():
                 result = session.present(json.loads(line, parse_constant=_reject_json_constant), now=time.monotonic())
             except (KeyError, TypeError, ValueError, RecursionError):
                 result = {}
-            print(json.dumps(result, separators=(",", ":")), flush=True)
+            print(json.dumps(result, separators=(",", ":"), allow_nan=False), flush=True)
     finally:
         try:
             session.motor.flush()
