@@ -1,4 +1,4 @@
-"""Permanent C1 static AST security guards for BOGOM-OS."""
+"""Permanent C1/C2 static AST security guards for BOGOM-OS."""
 
 import ast
 import pathlib
@@ -19,11 +19,28 @@ UNSAFE_CALLS = {
     "yaml.unsafe_load",
 }
 HARDENED_FILES = (
+    # C1
     "BOGOM-ADAPT/cell/learner.py",
     "tools/behavior/run.py",
     "tools/ci_scope.py",
     "tools/learning_demo.py",
     "tools/public_check.py",
+    # C2
+    "tools/showcase.py",
+    "BOGOM-CORE/v2/body_diaries.py",
+    "BOGOM-INTELLIGENCE/transfer_library.py",
+    "BOGOM-CORE/v2/desktop_dialogue.py",
+    "BOGOM-INTELLIGENCE/execution_memory.py",
+    "BOGOM-MEMORY/v2/object_memory.py",
+    "BOGOM-INTELLIGENCE/comparison_cycle.py",
+    "BOGOM-INTELLIGENCE/curriculum_memory.py",
+    "BOGOM-INTELLIGENCE/gpu/text3d/text3d.py",
+    "BOGOM-INTELLIGENCE/inner_goals.py",
+    "BOGOM-INTELLIGENCE/inquiry_memory.py",
+    "BOGOM-INTELLIGENCE/object_profiles.py",
+    "BOGOM-CONNECTORS/ROS2/inquiry_lab.py",
+    "BOGOM-CORE/v2/core_release.py",
+    "BOGOM-INTELLIGENCE/concept_memory.py",
 )
 
 
@@ -71,7 +88,8 @@ class TestC1StaticSecurityGuards(unittest.TestCase):
                     missing.append(f"{rel}:{node.lineno}:{fn} missing parse_constant")
         self.assertEqual(missing, [], f"Hardened file regression: {missing}")
 
-    def test_repo_wide_no_unbounded_http_or_unsafe_dynamic_calls(self):
+    def test_repo_wide_no_unbounded_subprocess_http_or_unsafe_dynamic_calls(self):
+        subp_no_to = []
         http_no_to = []
         unsafe_hits = []
         for path in _active_python_files():
@@ -82,6 +100,8 @@ class TestC1StaticSecurityGuards(unittest.TestCase):
                     continue
                 fn = _call_name(node.func)
                 kws = {kw.arg for kw in node.keywords if kw.arg}
+                if fn in {f"subprocess.{x}" for x in SUBP_FUNCS} and "timeout" not in kws:
+                    subp_no_to.append(f"{rel}:{node.lineno}:{fn}")
                 if (
                     fn.startswith("urllib.request.urlopen")
                     or (fn.startswith("requests.") and fn.split(".")[-1] in HTTP_FUNCS)
@@ -90,5 +110,6 @@ class TestC1StaticSecurityGuards(unittest.TestCase):
                     http_no_to.append(f"{rel}:{node.lineno}:{fn}")
                 if fn in UNSAFE_CALLS and not (fn == "yaml.load" and "Loader" in kws):
                     unsafe_hits.append(f"{rel}:{node.lineno}:{fn}")
+        self.assertEqual(subp_no_to, [], f"subprocess call missing timeout: {subp_no_to}")
         self.assertEqual(http_no_to, [], f"HTTP call missing timeout: {http_no_to}")
         self.assertEqual(unsafe_hits, [], f"Unsafe call found: {unsafe_hits}")

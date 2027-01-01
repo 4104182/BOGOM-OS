@@ -2,6 +2,10 @@
 """Журнал переносимых правил, локальных проверок и опровержений. Только симуляция."""
 from contextlib import closing
 import json
+
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
 from pathlib import Path
 import sqlite3
 
@@ -181,11 +185,11 @@ class Transfer:
             for n,parent,kind,raw,saved,key in db.execute('SELECT * FROM transfers ORDER BY id'):
                 require(n==len(result)+1 and parent==link and len(raw)+len(saved)<=2000000 and
                         digest([n,parent,kind,raw,saved])==key,'damaged transfer journal')
-                event=json.loads(saved)
+                event=json.loads(saved, parse_constant=_reject_json_constant)
                 require(event['command_ready'] is False and event['same_cause'] is None and
                         event['id']==n,'invalid decision')
                 if replay:
-                    require(encode(transition(result,kind,json.loads(raw)))==saved,'inconsistent evidence')
+                    require(encode(transition(result,kind,json.loads(raw, parse_constant=_reject_json_constant)))==saved,'inconsistent evidence')
                 result.append(event)
                 link=key
         return result,link
@@ -197,7 +201,7 @@ class Transfer:
         events,parent=self.history()
         raw=encode(data)
         require(len(raw)<=1800000,'example budget')
-        result=transition(events,kind,json.loads(raw))
+        result=transition(events,kind,json.loads(raw, parse_constant=_reject_json_constant))
         saved=encode(result)
         require(len(raw)+len(saved)<=2000000,'journal budget')
         row=[len(events)+1,parent,kind,raw,saved]
@@ -268,7 +272,7 @@ class Transfer:
         record=profile(events,chosen)
         require(record is not None,'missing calibration')
         with closing(self.connect()) as db:
-            data=json.loads(db.execute('SELECT input FROM transfers WHERE id=?',(event_id,)).fetchone()[0])
+            data=json.loads(db.execute('SELECT input FROM transfers WHERE id=?',(event_id,)).fetchone()[0], parse_constant=_reject_json_constant)
         data.update(replaces=event_id,extra=extra,profile=record['id'],connected=True)
         return self._measure(chosen,record,data,snapshot,allowed)
 
@@ -306,7 +310,7 @@ class Transfer:
         require(type(event_id) is int and 0<event_id<=len(events) and
                 'trust' in events[event_id-1],'invalid observation')
         with closing(self.connect()) as db:
-            data=json.loads(db.execute('SELECT input FROM transfers WHERE id=?',(event_id,)).fetchone()[0])
+            data=json.loads(db.execute('SELECT input FROM transfers WHERE id=?',(event_id,)).fetchone()[0], parse_constant=_reject_json_constant)
         require('packets' not in data,'cannot replace snapshot with ordinary evidence')
         v=event_at(events,data['version'],'accepted')
         from probe_session import profile

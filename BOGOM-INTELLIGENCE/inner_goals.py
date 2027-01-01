@@ -4,6 +4,10 @@ from collections import deque
 from dataclasses import dataclass, asdict
 import json
 
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
 from information_memory import Scope
 from information_search import label
 from inner_memory import accept, hold
@@ -114,11 +118,11 @@ def choose(model,*,after=(),prepare=3,horizon=3,recovery=6,preserve=None,
     changes = {k:[] for k in ('gained','lost','earlier','later')}
     for k in sorted(old.keys() | new.keys()):
         if k not in old:
-            changes['gained'].append(json.loads(k))
+            changes['gained'].append(json.loads(k, parse_constant=_reject_json_constant))
         elif k not in new:
-            changes['lost'].append(json.loads(k))
+            changes['lost'].append(json.loads(k, parse_constant=_reject_json_constant))
         elif old[k]!=new[k]:
-            changes['earlier' if new[k]<old[k] else 'later'].append(json.loads(k))
+            changes['earlier' if new[k]<old[k] else 'later'].append(json.loads(k, parse_constant=_reject_json_constant))
     parameters = dict(after=list(after),prepare=prepare,horizon=horizon,recovery=recovery,
                       preserve=locks or None,request=urgent or None,cost=cost,keep_deadlines=keep_deadlines)
     summaries = [{k:v for k,v in row.items() if k!='options'} for row in choices]

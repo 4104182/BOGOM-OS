@@ -2,6 +2,10 @@
 """История переноса. Исходные опыты остаются в своём журнале."""
 from contextlib import closing
 import json
+
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
 from pathlib import Path
 import sqlite3
 
@@ -59,7 +63,7 @@ class Library:
                 count = 0
                 for session,encoded in db.execute(
                         'SELECT session,evidence FROM trials WHERE batch=? ORDER BY id',(index,)):
-                    self.last = json.loads(encoded)
+                    self.last = json.loads(encoded, parse_constant=_reject_json_constant)
                     row = verify(self.last,model)
                     if session!=row['session']:
                         raise ValueError('mismatched transfer')
@@ -83,7 +87,7 @@ class Library:
         examples = []
         for index,record in reversed(prior):
             if index not in self.known:
-                self.known[index] = previous(json.loads(record))
+                self.known[index] = previous(json.loads(record, parse_constant=_reject_json_constant))
             if self.known[index]:
                 examples.append(self.known[index])
         # Последние 512 проверок участвуют в текущем словаре. Архив остаётся целиком.

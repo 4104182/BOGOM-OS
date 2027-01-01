@@ -3,6 +3,10 @@ from contextlib import contextmanager, closing
 from dataclasses import dataclass, asdict
 import argparse
 import json
+
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
 from pathlib import Path
 import sqlite3
 import tempfile
@@ -79,7 +83,7 @@ class BodyDiaries:
                 raise ValueError("transition precedes current session")
             row = db.execute("SELECT * FROM bodies WHERE id=?", (body.body_id,)).fetchone()
             if row:
-                previous = json.loads(row["genesis"])
+                previous = json.loads(row["genesis"], parse_constant=_reject_json_constant)
                 if (body.world, body.kind) != (previous["world"], previous["kind"]):
                     raise ValueError("body identity reused for another environment")
                 db.execute("UPDATE bodies SET latest=? WHERE id=?", (snapshot, body.body_id))
@@ -112,12 +116,12 @@ class BodyDiaries:
             tip = self._tip(db)
             if tip is None or tick < tip["tick"]:
                 return []
-            current = json.loads(tip["snapshot"])
+            current = json.loads(tip["snapshot"], parse_constant=_reject_json_constant)
             rows = db.execute("""SELECT notes.*, bodies.genesis FROM notes
                                  JOIN bodies ON body=id WHERE topic=? AND observed<=?""", (topic, tick))
             facts = []
             for row in rows:
-                world = json.loads(row["genesis"])["world"]
+                world = json.loads(row["genesis"], parse_constant=_reject_json_constant)["world"]
                 facts.append({
                     "source_body": row["body"], "source_world": world,
                     "value": row["value"], "observed_at": row["observed"],
@@ -142,13 +146,13 @@ class BodyDiaries:
             if tip is None:
                 return None
             return {"session": tip["seq"], "since": tip["tick"],
-                    "body": json.loads(tip["snapshot"])}
+                    "body": json.loads(tip["snapshot"], parse_constant=_reject_json_constant)}
 
     def history(self):
         with self._db() as db:
             diaries = [
-                {"first_tick": r["first_tick"], "genesis": json.loads(r["genesis"]),
-                 "latest": json.loads(r["latest"])}
+                {"first_tick": r["first_tick"], "genesis": json.loads(r["genesis"], parse_constant=_reject_json_constant),
+                 "latest": json.loads(r["latest"], parse_constant=_reject_json_constant)}
                 for r in db.execute("SELECT * FROM bodies ORDER BY first_tick, id")
             ]
             changes = [dict(r) for r in db.execute(

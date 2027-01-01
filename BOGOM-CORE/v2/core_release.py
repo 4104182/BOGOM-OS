@@ -3,6 +3,10 @@ import argparse
 from contextlib import closing
 import hashlib
 import json
+
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
 import os
 from pathlib import Path
 import re
@@ -132,7 +136,7 @@ def _preflight(tree, state, trial):
         shutil.copyfile(path, trial / path.name)
     check = subprocess.run(_service(tree, trial), cwd=tree, input=b"status\n",
                            capture_output=True, timeout=30)
-    if check.returncode or json.loads(check.stdout)["health"]["state"] != "ready":
+    if check.returncode or json.loads(check.stdout, parse_constant=_reject_json_constant)["health"]["state"] != "ready":
         raise RuntimeError("release_incompatible_with_state")
 
 
@@ -198,7 +202,7 @@ def _read_health(stream, timeout):
             raise RuntimeError("core_status_oversize")
         if b"\n" in chunk:
             break
-    response = json.loads(data)
+    response = json.loads(data, parse_constant=_reject_json_constant)
     if not isinstance(response, dict) or response.get("status") != "ok":
         raise RuntimeError("core_status_invalid")
     health = response.get("health")

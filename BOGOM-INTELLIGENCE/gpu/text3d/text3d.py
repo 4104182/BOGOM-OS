@@ -1,6 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Локальная сборка программ геометрии. Ввод не исполняется."""
 import re,math,random,json,hashlib
+
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
 from pathlib import Path
 from functools import lru_cache
 from vocabulary import WORDS,clean,NOUNS
@@ -149,7 +153,7 @@ def assemble(text,variant=0,base=None,folder=None):
             unit=[['profile/'+'/'.join(map(str,values)),0,0,0,.7,1,.7,0,0,0]]
         elif saved and saved.is_file():
             key,n,rel,size='named',1,'auto','normal'
-            unit=json.loads(load_name(saved))['parts']
+            unit=json.loads(load_name(saved), parse_constant=_reject_json_constant)['parts']
         elif (body:=robot_body(clause)):
             key,n,rel,size='assembly',1,'auto','normal'
             unit=robot_shapes.make(body)
@@ -229,7 +233,7 @@ def remember(folder,name,program):
 def load_name(p):
     with p.open('rb') as f:raw=f.read(20001)
     try:
-        doc=json.loads(raw)
+        doc=json.loads(raw, parse_constant=_reject_json_constant)
         if len(raw)>20000 or type(doc['seed']) is not int or not 1<=len(doc['parts'])<=96:raise ValueError()
         for row in doc['parts']:
             if (not isinstance(row,list) or len(row)!=10 or not isinstance(row[0],str)
@@ -241,7 +245,7 @@ def load_name(p):
 
 def resolve(folder,subject,variant,base=None):
     if base:
-        return json.dumps(dict(parts=assemble(subject,variant,json.loads(base)["parts"],folder),seed=variant),
+        return json.dumps(dict(parts=assemble(subject,variant,json.loads(base, parse_constant=_reject_json_constant)["parts"],folder),seed=variant),
                           separators=(',',':'),allow_nan=False)
     p=named(folder,subject)
     if p.is_file():return load_name(p)
