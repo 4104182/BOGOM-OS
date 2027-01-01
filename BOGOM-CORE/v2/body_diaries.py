@@ -75,7 +75,7 @@ class BodyDiaries:
                 or type(body.capabilities) is not tuple or len(body.capabilities) > 32
                 or not all(type(v) is str and 0 < len(v) <= 128 for v in body.capabilities)):
             raise ValueError("invalid fixture body")
-        snapshot = json.dumps(asdict(body), sort_keys=True)
+        snapshot = json.dumps(asdict(body), sort_keys=True, allow_nan=False)
         with self._db(write=True) as db:
             tip = self._tip(db)
             self._require(tip, expected)
@@ -185,7 +185,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        print(json.dumps(demo(Path(tmp) / "diaries.sqlite"), indent=2))
+        print(json.dumps(demo(Path(tmp) / "diaries.sqlite"), indent=2, allow_nan=False))
     return 0
 
 

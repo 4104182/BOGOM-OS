@@ -43,7 +43,7 @@ class BodyAdaptFixture:
             return None
         binding = ("fixture.frame-order.1", body["body_id"], body["world"], body["firmware"],
                    _CHANNEL, _OFFER.protocol, _OFFER.version)
-        key = hashlib.sha256(json.dumps(binding).encode("ascii")).hexdigest()
+        key = hashlib.sha256(json.dumps(binding, allow_nan=False).encode("ascii")).hexdigest()
         return Path(self._recipe_directory) / ("fixture-adapter-" + key + ".order")
 
     @staticmethod
@@ -153,7 +153,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        print(json.dumps(demo(Path(tmp) / "diaries.sqlite"), indent=2))
+        print(json.dumps(demo(Path(tmp) / "diaries.sqlite"), indent=2, allow_nan=False))
     return 0
 
 

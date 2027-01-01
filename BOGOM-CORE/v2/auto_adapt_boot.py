@@ -220,11 +220,11 @@ class AutoAdaptBoot:
 if __name__ == "__main__":
     args = sys.argv[1:]
     if args == ["--connectors"]:
-        result = json.dumps(_connector_report())
+        result = json.dumps(_connector_report(), allow_nan=False)
     elif (len(args) == 4 and args[:2] == ["--connectors", "--since"]
           and re.fullmatch(r"[a-f0-9]{64}", args[2])
           and re.fullmatch(r"[0-9]{1,3}", args[3]) and int(args[3]) <= FULL_CHECK_SECONDS):
-        result = json.dumps(_connector_report(args[2], int(args[3])))
+        result = json.dumps(_connector_report(args[2], int(args[3])), allow_nan=False)
     elif args:
         raise SystemExit(2)
     else:

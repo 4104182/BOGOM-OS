@@ -477,5 +477,5 @@ if __name__=='__main__':
     result=run(args.folder,sorting_plan(args.task),args.swap,args.fault,memory=args.memory,
                reverse_springs=args.reverse_springs,condition=args.condition,invert=args.invert,
                policy=args.policy,material=args.material,exchange=args.exchange,resurface=args.resurface)
-    print(json.dumps(result))
+    print(json.dumps(result, allow_nan=False))
     if 'stopped' in result:sys.exit(2)

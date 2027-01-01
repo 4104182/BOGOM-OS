@@ -105,7 +105,7 @@ def main():
                     registry=registry, journal=journal, read_status=lambda: report["mode"],
                 )
             report["execution"] = asdict(receipt)
-    print(json.dumps(report, ensure_ascii=False))
+    print(json.dumps(report, ensure_ascii=False, allow_nan=False))
     executed = args.journal is None or report.get("execution", {}).get("state") == "completed"
     return 0 if report["mode"] == "ready" and report["dispatch"]["accepted"] and executed else 2
 

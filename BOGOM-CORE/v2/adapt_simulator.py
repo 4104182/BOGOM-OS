@@ -127,7 +127,7 @@ def demo():
     cases=[
         ("synthetic_local_camera",Offer(ChannelHint("sim.cam","vision",True),"fixture.rgb",1),PIXELS),
         ("synthetic_virtual_avatar",Offer(ChannelHint("sim.avatar","vision",True),"fixture.json-rgb",1),
-         json.dumps(list(PIXELS)).encode("ascii")),
+         json.dumps(list(PIXELS), allow_nan=False).encode("ascii")),
         ("synthetic_unknown_robot",Offer(ChannelHint("sim.ros.relay","vision",True),"fixture.unknown",1),b""),
         ("synthetic_motion",Offer(ChannelHint("sim.body","motion",True),"fixture.rgb",1),b""),
     ]
@@ -152,4 +152,4 @@ def demo():
     return {"scope":"synthetic_only","command_sent":False,"network_used":False,"results":outputs}
 
 if __name__=="__main__":
-    print(json.dumps(demo(),indent=2))
+    print(json.dumps(demo(),indent=2, allow_nan=False))

@@ -60,7 +60,7 @@ def build(destination):
             output.writestr(ZipInfo(name), data, compress_type=ZIP_DEFLATED)
     manifest = destination / "manifest.json"
     info = {"format": FORMAT, "files": hashes, "archive_sha256": hashlib.sha256(archive.read_bytes()).hexdigest()}
-    manifest.write_text(json.dumps(info, indent=2, sort_keys=True) + "\n", encoding="ascii")
+    manifest.write_text(json.dumps(info, indent=2, sort_keys=True, allow_nan=False) + "\n", encoding="ascii")
     pin = hashlib.sha256(manifest.read_bytes()).hexdigest()
     read_manifest(manifest, pin)
     (destination / "pin.txt").write_text(pin + "\n", encoding="ascii")

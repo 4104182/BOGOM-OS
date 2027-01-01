@@ -89,7 +89,7 @@ def main(argv=None):
         report = demo(args.steps)
     except (OSError, ValueError, RuntimeError) as error:
         parser.exit(1, f"Виртуальная комната: {error}\n")
-    print(json.dumps(report, ensure_ascii=False))
+    print(json.dumps(report, ensure_ascii=False, allow_nan=False))
     return 0 if report["stop"] in {"completed", "body_changed"} else 2
 
 
