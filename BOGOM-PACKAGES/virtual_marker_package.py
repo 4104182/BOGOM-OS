@@ -46,8 +46,13 @@ def inspect_package(weights_path=None):
     """Keep the exact checked bytes in this process for a fixed, already-local predictor."""
     path = MODEL_DIR / "weights.json" if weights_path is None else weights_path
     try:
-        fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
-        with os.fdopen(fd, "rb") as stream:
+        fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | getattr(os, "O_NOFOLLOW", 0))
+        try:
+            stream = os.fdopen(fd, "rb")
+        except BaseException:
+            os.close(fd)
+            raise
+        with stream:
             info = os.fstat(stream.fileno())
             if not stat.S_ISREG(info.st_mode) or info.st_size != RESOURCE_SIZE:
                 return MarkerPackage("invalid_weights")
