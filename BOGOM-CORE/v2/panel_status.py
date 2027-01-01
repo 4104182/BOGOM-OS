@@ -64,7 +64,12 @@ def _publish(snapshot, directory):
         fd = os.open(temp_name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
                      0o600, dir_fd=handle)
         created = True
-        with os.fdopen(fd, "wb") as target:
+        try:
+            target = os.fdopen(fd, "wb")
+        except BaseException:
+            os.close(fd)
+            raise
+        with target:
             os.fchmod(target.fileno(), 0o600)
             target.write((json.dumps(snapshot, separators=(",", ":"), sort_keys=True, allow_nan=False) + "\n").encode())
             target.flush()
@@ -75,7 +80,10 @@ def _publish(snapshot, directory):
     finally:
         try:
             if created:
-                os.unlink(temp_name, dir_fd=handle)
+                try:
+                    os.unlink(temp_name, dir_fd=handle)
+                except OSError:
+                    pass
         finally:
             os.close(handle)
     return snapshot
