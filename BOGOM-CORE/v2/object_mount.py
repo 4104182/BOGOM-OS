@@ -11,6 +11,10 @@ from body_diaries import Body, BodyDiaries, BODY_SCHEMA
 from embodiment import CHECKED_CAPABILITIES
 from install_state import StateIncompatible, inspect_store
 
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
 SCHEMA = "bogom.core.object-passport/v1"
 LIMIT = 3072
 WAIT = 0.5
@@ -31,7 +35,7 @@ def decode_passport(data):
     """Identifiers are provisioned by the trusted host, not inferred from a model."""
     if type(data) is not bytes or not 1 <= len(data) <= LIMIT or b"\n" in data:
         raise ValueError("invalid passport length")
-    obj = json.loads(data.decode("utf-8"), object_pairs_hook=_unique_pairs)
+    obj = json.loads(data.decode("utf-8"), object_pairs_hook=_unique_pairs, parse_constant=_reject_json_constant)
     if type(obj) is not dict or set(obj) != _FIELDS or obj["schema"] != SCHEMA:
         raise ValueError("unknown passport fields or version")
     identifiers = [obj[key] for key in ("object_id", "kind", "world", "revision")]

@@ -2,6 +2,10 @@
 import json
 import subprocess
 
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
 CAMERA = "SPCameraDataType"
 AUDIO = "SPAudioDataType"
 
@@ -13,7 +17,7 @@ def _query(section):
                            capture_output=True,timeout=12,check=True)
         if len(p.stdout)>1048576:
             return None
-        return json.loads(p.stdout).get(section)
+        return json.loads(p.stdout, parse_constant=_reject_json_constant).get(section)
     except (OSError,ValueError,TypeError,AttributeError,subprocess.SubprocessError):
         return None
 

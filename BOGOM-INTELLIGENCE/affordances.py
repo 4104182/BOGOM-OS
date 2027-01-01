@@ -10,6 +10,10 @@ import semantic_grounding as ground
 from shape_trials import VERSION, ACTIONS, WIDTHS, examine, outcomes
 
 
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
+
 @dataclass(frozen=True)
 class Example:
     identity: str
@@ -136,7 +140,7 @@ def record(memory, identity):
     program = ground.for_display(item, memory.path.parent)
     import solids
     examples = [read(it) for it in memory.find(VERSION, 'shape_trial', limit=128)]
-    data = examine(*solids.mesh(json.loads(program)['parts']),
+    data = examine(*solids.mesh(json.loads(program, parse_constant=_reject_json_constant)['parts']),
                    anticipate=lambda scans: anticipate(examples, scans, tuple(image['proportions'])))
     memory.add(identity, 'shape_trial', dict(data, geometry=image['geometry']))
     return memory.get(identity)

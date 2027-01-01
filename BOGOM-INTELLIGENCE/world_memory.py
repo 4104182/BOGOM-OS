@@ -13,6 +13,10 @@ from world_session import Session,LIMIT
 from deliberation import Deliberation,SCHEMA_2
 
 
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
+
 def scope_of(record):
     spec=dict(record['scope'])
     spec['goal']=tuple(spec['goal'])
@@ -35,7 +39,7 @@ def replay_world(record,history):
     confirmed=trial.run(read)
     if encode(confirmed)!=encode(record):
         raise ValueError('world replay mismatch')
-    return json.loads(encode(confirmed))
+    return json.loads(encode(confirmed), parse_constant=_reject_json_constant)
 
 
 def retain(history,record):
@@ -95,7 +99,7 @@ class Worlds:
                 (key,start[0] if start else 0,through,through)):
             if sha256(payload.encode()).hexdigest()!=checksum:
                 raise ValueError('damaged world journal')
-            stored=json.loads(payload)
+            stored=json.loads(payload, parse_constant=_reject_json_constant)
             if latest is None and start:
                 history=stored['history']
                 if len(history)>4:

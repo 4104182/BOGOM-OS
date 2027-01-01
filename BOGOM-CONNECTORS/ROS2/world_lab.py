@@ -9,6 +9,10 @@ import socket
 import sys
 import time
 
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'BOGOM-INTELLIGENCE'))
 from world_model import Reading,Query
 from world_fixture import WorldCell
@@ -57,7 +61,7 @@ def run(body,layout,change,retest):
         await_frame(lambda:bool(queue),.5)
         if len(queue)!=1:
             raise ValueError('ambiguous frame')
-        return json.loads(queue.pop().data)
+        return json.loads(queue.pop().data, parse_constant=_reject_json_constant)
 
     def decode(payload):
         return Query(**dict(payload,signal=tuple(payload['signal']),check_mm=tuple(payload['check_mm'])))

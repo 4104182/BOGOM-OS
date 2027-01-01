@@ -14,6 +14,10 @@ from temporal_memory import Evidence
 from retention import Retention, automatic_tier
 
 
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
+
 @dataclass(frozen=True)
 class Report:
     event_id: str
@@ -63,7 +67,7 @@ def _encode(report: Report | Forgotten) -> str:
 
 
 def _decode(payload: str) -> Report | Forgotten:
-    data = json.loads(payload)
+    data = json.loads(payload, parse_constant=_reject_json_constant)
     data["parents"] = tuple(data["parents"])
     if "forgotten" in data:
         if data.pop("forgotten") is not True:

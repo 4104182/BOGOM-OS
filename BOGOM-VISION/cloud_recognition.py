@@ -4,6 +4,10 @@ import json
 import math
 from pathlib import Path
 
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
 SIDE=8
 WIDTH=SIDE*SIDE*4
 
@@ -52,7 +56,7 @@ class CloudReader:
             raw=f.read(4_000_001)
         if len(raw)>4_000_000:
             raise ValueError("weights size")
-        m=json.loads(raw)
+        m=json.loads(raw, parse_constant=_reject_json_constant)
         self.names=m["names"]
         if m["format"]!="bogom-cloud-1" or not 1<len(self.names)<=100 or len(set(self.names))!=len(self.names):
             raise ValueError("schema")

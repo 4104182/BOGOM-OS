@@ -7,6 +7,10 @@ import facet_programs as lab
 import semantic_grounding as ground
 from semantic_memory import digest, key
 
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
 WINDOW = 24
 
 
@@ -112,7 +116,7 @@ def _challenge(rows, feature, folder):
         index = min(group, key=margin)
         item = rows[index]['item']
         raw = ground.for_display(item, folder)
-        mesh = solids.mesh(json.loads(raw)['parts'])
+        mesh = solids.mesh(json.loads(raw, parse_constant=_reject_json_constant)['parts'])
         data = lab.measure(mesh, method['axes'], lab.CHECK)
         actual = lab.evaluate(method, data)
         samples.append(dict(index=index, expected=side, measured=actual, raw=data))
@@ -147,7 +151,7 @@ class Notebook:
         if any(r['item'].origin['visual']['geometry']==image['geometry'] for r in aliases):
             return
         program = ground.for_display(item, self.memory.path.parent)
-        mesh = solids.mesh(json.loads(program)['parts'])
+        mesh = solids.mesh(json.loads(program, parse_constant=_reject_json_constant)['parts'])
         # На старых проекциях не видна обратная сторона. Если ради различения
         # пришлось открыть все шесть видов, это уже не слепой тест связи.
         scan = lab.measure(mesh) if aliases else None

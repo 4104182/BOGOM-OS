@@ -10,6 +10,10 @@ from plan_evidence import digest
 from terminal_fixture import Plate
 
 
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
+
 def install(db):
     db.execute('CREATE TABLE IF NOT EXISTS end_checks('
                'series INTEGER, step INTEGER, parent TEXT, payload TEXT, checksum TEXT,'
@@ -102,7 +106,7 @@ class Checks:
                 (self.series,)):
             if (n != last+1 or parent != tip or digest([self.series,n,parent,raw]) != key):
                 raise ValueError('damaged probe history')
-            data = json.loads(raw)
+            data = json.loads(raw, parse_constant=_reject_json_constant)
             if data['revision'] <= revision and (before is None or n < before):
                 if encode(data['method']) != encode(self.strategy):
                     raise ValueError('mismatched probe strategy')
@@ -171,7 +175,7 @@ def revision_steps(db, series, original):
     out = {}
     for step, raw in db.execute('SELECT step,payload FROM end_checks WHERE series=? ORDER BY step',
                                (series,)):
-        packet = json.loads(raw)
+        packet = json.loads(raw, parse_constant=_reject_json_constant)
         if packet['manual'] or packet.get('criterion', original) != original:
             out.setdefault(packet['revision'], []).append(step)
     return out

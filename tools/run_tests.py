@@ -13,6 +13,10 @@ import time
 import unittest
 
 
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
+
 ROOT = Path(__file__).resolve().parents[1]
 TESTS = ROOT / "tests"
 # Долгие учебные циклы запускаем первыми. Список задаёт только порядок.
@@ -46,7 +50,7 @@ def worker(module):
     # Отдельный интерпретатор и временный каталог для каждого журнала.
     sys.path.insert(0, str(TESTS))
     suite = unittest.TestLoader().loadTestsFromName(module)
-    expected = json.load(sys.stdin)
+    expected = json.load(sys.stdin, parse_constant=_reject_json_constant)
     if sorted(case.id() for case in cases(suite)) != sorted(expected):
         raise SystemExit(f"{module}: isolated discovery differs from the full suite")
     result = unittest.TextTestRunner(verbosity=2, durations=3).run(suite)

@@ -7,6 +7,10 @@ import stat
 
 from panel_status import FILE_NAME, SCHEMA, STATES
 
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
 MAX_BYTES = 2048
 MAX_AGE = 20
 MAX_FUTURE = 2
@@ -52,7 +56,7 @@ def read_panel_status(directory, *, now=None):
         packet = _read(directory)
         if len(packet) > MAX_BYTES:
             raise ValueError("invalid_snapshot_size")
-        row = json.loads(packet.decode("utf-8"), object_pairs_hook=_unique_pairs)
+        row = json.loads(packet.decode("utf-8"), object_pairs_hook=_unique_pairs, parse_constant=_reject_json_constant)
         if (type(row) is not dict or set(row) != FIELDS or row["schema"] != SCHEMA
                 or type(row["state"]) is not str or row["state"] not in STATES
                 or type(row["soul"]) is not bool

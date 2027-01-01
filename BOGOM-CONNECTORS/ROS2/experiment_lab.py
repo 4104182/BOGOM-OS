@@ -10,6 +10,10 @@ import struct
 import sys
 import time
 
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'BOGOM-INTELLIGENCE'))
 from intelligence import Intelligence
@@ -80,7 +84,7 @@ def run(args):
         wait(lambda:bool(queue))
         if time.monotonic()-clock>.5 or len(queue)!=1:
             raise ValueError('stale packet')
-        return json.loads(queue.pop().data)
+        return json.loads(queue.pop().data, parse_constant=_reject_json_constant)
 
     def image(track):
         cloud=PointCloud2()

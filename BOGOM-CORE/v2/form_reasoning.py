@@ -6,6 +6,10 @@ from functools import lru_cache
 
 import text3d
 
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
 AXES = (('шире', 'уже'), ('выше', 'ниже'), ('глубже', 'тоньше'))
 NOUNS = ('ширина', 'высота', 'глубина')
 CHOICE = {word:(axis,sign) for axis,pair in enumerate(AXES) for word,sign in zip(pair,(1,-1))}
@@ -15,7 +19,7 @@ SELECT = re.compile(r'(?:(?:а )?теперь )?(покажи|стань|пре�
 
 @lru_cache(maxsize=12)
 def proportions(program):
-    lengths,_ = text3d.dimensions(json.loads(program)['parts'])
+    lengths,_ = text3d.dimensions(json.loads(program, parse_constant=_reject_json_constant)['parts'])
     largest = max(lengths)
     if largest <= 0:
         raise ValueError('empty shape')

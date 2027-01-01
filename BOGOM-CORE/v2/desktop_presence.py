@@ -6,6 +6,10 @@ import re
 import sys
 import time
 from pathlib import Path
+
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"BOGOM-MOTION"))
 from desktop_motor import DesktopMotor
 from particle_body import ParticleBody
@@ -167,7 +171,7 @@ def main():
             if not line or len(line) > 65536:
                 return
             try:
-                result = session.present(json.loads(line), now=time.monotonic())
+                result = session.present(json.loads(line, parse_constant=_reject_json_constant), now=time.monotonic())
             except (KeyError, TypeError, ValueError, RecursionError):
                 result = {}
             print(json.dumps(result, separators=(",", ":")), flush=True)

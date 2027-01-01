@@ -7,6 +7,10 @@ import time
 from appearance import REST
 
 
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
+
 @dataclass(frozen=True)
 class RenderCost:
     # Минимальный запас для ядра и графики в МиБ, число ядер и процент простоя.
@@ -153,7 +157,7 @@ if __name__ == "__main__" and sys.argv[1:] == ["--batch"]:
     budget = PresenceBudget(batch=True)
     for line in sys.stdin.buffer:
         try:
-            request = json.loads(line) if len(line) <= 8192 else None
+            request = json.loads(line, parse_constant=_reject_json_constant) if len(line) <= 8192 else None
         except (ValueError, RecursionError):
             request = None
         request = request if isinstance(request, dict) else {}

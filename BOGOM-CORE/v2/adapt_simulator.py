@@ -5,6 +5,10 @@ import json
 import re
 from adapt_inventory import ChannelHint, ExistingReadGrant, classify
 
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
 @dataclass(frozen=True)
 class Offer:
     channel: ChannelHint
@@ -40,7 +44,7 @@ def normalise(offer, raw, grants=(), *, now):
         if len(raw)!=12:
             raise ValueError("expected 2x2 RGB")
         return raw
-    body=json.loads(raw)
+    body=json.loads(raw, parse_constant=_reject_json_constant)
     if type(body) is not list or len(body)!=12 or any(type(n) is not int or not 0<=n<=255 for n in body):
         raise ValueError("expected 12 RGB channel values")
     return bytes(body)

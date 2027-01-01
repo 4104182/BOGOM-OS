@@ -12,6 +12,10 @@ import time
 import prior
 from body_language import Patterns
 
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
 NAMES=("Pulse","Forge","Seam","Cell","без изменения","GPU","история")
 WORDS=("почти без изменений","малый рост","рост","сильный рост",
        "малое уменьшение","уменьшение","сильное уменьшение","резкое изменение")
@@ -60,7 +64,7 @@ class Stream:
         self.counts=[0]*512
         row=driver.db.execute("SELECT data FROM experience WHERE id=?",(key,)).fetchone()
         if row:
-            state=json.loads(row[0])
+            state=json.loads(row[0], parse_constant=_reject_json_constant)
             if state.pop("checksum")!=prior.digest(state):raise ValueError("bad checkpoint")
             self.total=self.loaded=state["total"]
             self.hits=state["hits"]
@@ -142,7 +146,7 @@ class Stream:
 
 def ready(home):
     try:
-        panel=json.loads((home/"health/panel-status.json").read_bytes())
+        panel=json.loads((home/"health/panel-status.json").read_bytes(), parse_constant=_reject_json_constant)
         age=(datetime.now(timezone.utc)-datetime.fromisoformat(panel["observed_at"])).total_seconds()
         return (panel["schema"]=="bogom.core.panel-status/v1" and panel["state"]=="ready"
                 and panel["soul"] is False and -1<age<60)

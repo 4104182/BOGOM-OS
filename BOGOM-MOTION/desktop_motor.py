@@ -7,6 +7,10 @@ import time
 
 from body_skills import Body
 
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
 # На каждом кадре измеряется отклик v = gain * команда + inertia * прошлое v.
 # Суммы скалярных произведений позволяют обучаться без передачи кадров и поз.
 BASE = (1., 0.)
@@ -73,14 +77,14 @@ class MotorMemory:
         try:
             row=self.db.execute('SELECT frames,model FROM virtual_v1 WHERE id=?',(token,)).fetchone()
             if row:
-                model=json.loads(row[1])
+                model=json.loads(row[1], parse_constant=_reject_json_constant)
                 if type(row[0]) is int and row[0]>0 and type(model) is list and len(model)==len(keys) and all(.38<=a<=1.15 and 0<=b<=.43 for a,b in model):
                     return model,row[0],len(model)-1
             found=0
             for i,key in enumerate(keys):
                 row=self.db.execute('SELECT model FROM virtual_v1 WHERE id=?',(key,)).fetchone()
                 if row:
-                    a,b=json.loads(row[0])
+                    a,b=json.loads(row[0], parse_constant=_reject_json_constant)
                     if .38<=a<=1.15 and 0<=b<=.43:
                         defaults[i]=(.8*a+.2,.8*b)
                         if i:found+=1

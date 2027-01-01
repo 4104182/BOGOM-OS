@@ -13,6 +13,10 @@ from skill_composition import LIMIT,bind
 from skill_synthesis import consensus,invent,validate
 from skill_exam import PRACTICE,TRIALS,apply,compare_previous,observe,original,passed,screen
 
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
 FILE='skills-v1.sqlite3'
 SCHEMA='bogom.synth/1'
 RUNNING=('proposed','frozen','checked')
@@ -174,7 +178,7 @@ class Skills:
         i,parent,plan,key,kind,checksum,payload=row
         if len(payload)>2000000 or digest([i,parent,plan,key,kind,payload])!=checksum:
             raise ValueError('damaged program journal')
-        s=json.loads(payload)
+        s=json.loads(payload, parse_constant=_reject_json_constant)
         if (s['schema']!=SCHEMA or s['command_ready'] is not False or s['same_cause'] is not None
                 or s['spent']>LIMIT_SPENT):
             raise ValueError('skill boundary')

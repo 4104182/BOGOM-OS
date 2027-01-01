@@ -11,6 +11,10 @@ from reasoning_bench import (CHANGE,MONITOR_SIZE,TRIAL_SIZE,assess,candidates,pr
 from reasoning_search import infer
 from transfer_library import Transfer
 
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
 VERSION='bogom.reasoning/1'
 BODIES=('hand','parallel','tendon')
 PENDING=('frozen','tested','qualified')
@@ -73,7 +77,7 @@ class Reasoning:
             for index,parent,kind,body,payload,key in db.execute('SELECT * FROM methods ORDER BY id'):
                 require((index-1,parent)==head and len(payload)<=500000 and body in BODIES
                         and digest([index,parent,kind,body,payload])==key,'damaged reasoning journal')
-                item=json.loads(payload)
+                item=json.loads(payload, parse_constant=_reject_json_constant)
                 state=item['state']
                 require(state['body']==body and state['command_ready'] is False,'invalid method')
                 last=states.get(body)

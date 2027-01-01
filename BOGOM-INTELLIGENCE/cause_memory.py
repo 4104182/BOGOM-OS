@@ -9,6 +9,10 @@ from semantic_memory import digest
 import shape_causes as model
 
 
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
+
 def _inputs(memory, item):
     import solids
     if not item or item.origin['source']['kind'] not in ('display','scene'):
@@ -16,7 +20,7 @@ def _inputs(memory, item):
     raw = ground.for_display(item, memory.path.parent)
     if not raw:
         raise ValueError('no original geometry')
-    parts = json.loads(raw)['parts']
+    parts = json.loads(raw, parse_constant=_reject_json_constant)['parts']
     return parts,solids.mesh(parts)
 
 

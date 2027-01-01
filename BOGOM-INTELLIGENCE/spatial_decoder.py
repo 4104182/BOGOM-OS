@@ -9,6 +9,10 @@ import struct
 import zlib
 from pathlib import Path
 
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
 try:
     from math import sumprod
 except ImportError:
@@ -40,7 +44,7 @@ class Decoder:
             raw = stream.read(8_000_001)
         if len(raw)>8_000_000:
             raise ValueError("model size")
-        m = json.loads(raw)
+        m = json.loads(raw, parse_constant=_reject_json_constant)
         if m["format"] != "bogom-sdf-1":
             raise ValueError("format")
         f,h,l = m["frequencies"],m["hidden"],m["latent"]

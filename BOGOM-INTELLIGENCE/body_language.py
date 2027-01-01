@@ -6,6 +6,10 @@ from itertools import product
 
 import prior
 
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
 SCHEMA = "bogom.body-language/1"
 SIGNS = "-0+"
 EVENTS = tuple(a + b for a, b in product(SIGNS, repeat=2))
@@ -31,7 +35,7 @@ class Patterns:
         self.base = [0] * len(EVENTS)
         row = db.execute("SELECT payload FROM body_language_v1 WHERE body=?", (body,)).fetchone()
         if row:
-            data = json.loads(row[0])
+            data = json.loads(row[0], parse_constant=_reject_json_constant)
             if (data.pop("checksum") != prior.digest(data) or data["schema"] != SCHEMA
                     or data["body"] != body):
                 raise ValueError("Повреждена память понятий")

@@ -9,6 +9,10 @@ from sensor_trust import compare,read_trace,statistics
 from probe_search import compile_bank,search
 
 
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
+
 def profile(events,chosen):
     mapping=chosen['mapping']
     return next((e for e in reversed(events) if 'probes' in e
@@ -34,8 +38,8 @@ def collect(chosen,record,data,reader,allowed):
     def capture(query):
         if not allowed():
             raise InterruptedError('probe session paused')
-        reply=reader(json.loads(encode(query)))
-        packets.append(json.loads(encode(reply)))
+        reply=reader(json.loads(encode(query), parse_constant=_reject_json_constant))
+        packets.append(json.loads(encode(reply), parse_constant=_reject_json_constant))
         return packets[-1]
     if record and reader is not None:
         search(record['probes'],t['effects'],data['trace'],data['inspection']['bank'],

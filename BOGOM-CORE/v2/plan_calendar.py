@@ -16,6 +16,10 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from local_scheduler import _identifier, _number
 from plan_queue import PlanQueue
 
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
 _LABEL = b"BOGOM/plan-calendar/1/"
 _MAX_DEADLINE = (1 << 63) - 1
 
@@ -133,7 +137,7 @@ class PlanCalendar:
         if row is None:
             raise KeyError("unknown_calendar_record")
         raw = row[0]
-        return json.loads(self._cipher.decrypt(raw[:12], raw[12:], _LABEL + identifier.encode()))
+        return json.loads(self._cipher.decrypt(raw[:12], raw[12:], _LABEL + identifier.encode()), parse_constant=_reject_json_constant)
 
     def _new(self, title, rank, **condition):
         if type(title) is not str or not title.strip() or len(title) > 1024:

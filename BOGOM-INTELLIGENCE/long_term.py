@@ -12,6 +12,10 @@ from plan_evidence import digest
 from skill_bench import collect,demonstrate
 from skill_composition import (BATCH,acceptable,bind,compose,dependencies,identify,score)
 
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
 FILE='horizon-v1.sqlite3'
 SCHEMA='bogom.horizon/1'
 MAX_TRIES=2
@@ -159,7 +163,7 @@ class Horizon:
         i,parent,lesson,source,checksum,payload=row
         if len(payload)>2000000 or digest([i,parent,lesson,source,payload])!=checksum:
             raise ValueError('invalid plan record')
-        s=json.loads(payload)
+        s=json.loads(payload, parse_constant=_reject_json_constant)
         if (s['schema']!=SCHEMA or s['command_ready'] is not False or s['same_cause'] is not None
                 or s['spent']>s['goal']['budget']):
             raise ValueError('invalid plan boundary')
@@ -193,7 +197,7 @@ class Horizon:
                     return self.read()
                 db.execute('INSERT INTO plans VALUES(?,?,?,?,?,?)',(i+1,parent,*version,checksum,payload))
                 db.commit()
-        return json.loads(payload)
+        return json.loads(payload, parse_constant=_reject_json_constant)
 
     def audit(self):
         previous=None

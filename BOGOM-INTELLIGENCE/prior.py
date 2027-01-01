@@ -4,6 +4,10 @@ import hashlib
 import json
 from pathlib import Path
 
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
 FORMAT="bogom.extent.transition/1"
 def digest(obj):
     return hashlib.sha256(json.dumps(obj,sort_keys=True,separators=(",",":"),allow_nan=False).encode()).hexdigest()
@@ -24,7 +28,7 @@ def read(path):
     with Path(path).open("rb") as f:
         data=f.read(600001)
     if len(data)>600000:raise ValueError("Файл слишком большой")
-    return validate(json.loads(data))
+    return validate(json.loads(data, parse_constant=_reject_json_constant))
 
 def prediction(counts,features):
     a,b,c,d=features[:4]
