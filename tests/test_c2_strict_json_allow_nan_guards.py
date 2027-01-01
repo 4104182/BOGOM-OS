@@ -3,36 +3,24 @@ import unittest
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-TARGET_FILES = (
-    REPO_ROOT / Path('BOGOM-CONNECTORS', 'ROS2', 'observer.py'),
-    REPO_ROOT / Path('BOGOM-CONNECTORS', 'ROS2', 'virtual_lab.py'),
-    REPO_ROOT / Path('BOGOM-CONNECTORS', 'virtual_room.py'),
-    REPO_ROOT / Path('BOGOM-CORE', 'v2', 'adapt_simulator.py'),
-    REPO_ROOT / Path('BOGOM-CORE', 'v2', 'auto_adapt_boot.py'),
-    REPO_ROOT / Path('BOGOM-CORE', 'v2', 'body_adapt_demo.py'),
-    REPO_ROOT / Path('BOGOM-CORE', 'v2', 'body_diaries.py'),
-    REPO_ROOT / Path('BOGOM-CORE', 'v2', 'build_neutral.py'),
-    REPO_ROOT / Path('BOGOM-CORE', 'v2', 'core_release.py'),
-    REPO_ROOT / Path('BOGOM-CORE', 'v2', 'corectl.py'),
-    REPO_ROOT / Path('BOGOM-CORE', 'v2', 'desktop_presence.py'),
-    REPO_ROOT / Path('BOGOM-CORE', 'v2', 'device_topology.py'),
-    REPO_ROOT / Path('BOGOM-CORE', 'v2', 'local_core.py'),
-    REPO_ROOT / Path('BOGOM-CORE', 'v2', 'local_execution.py'),
-    REPO_ROOT / Path('BOGOM-CORE', 'v2', 'loopback_status.py'),
-    REPO_ROOT / Path('BOGOM-CORE', 'v2', 'object_sensor_fixture.py'),
-    REPO_ROOT / Path('BOGOM-CORE', 'v2', 'panel_status.py'),
-    REPO_ROOT / Path('BOGOM-CORE', 'v2', 'plan_calendar.py'),
-    REPO_ROOT / Path('BOGOM-CORE', 'v2', 'presence_budget.py'),
-    REPO_ROOT / Path('BOGOM-CORE', 'v2', 'self_model_demo.py'),
-    REPO_ROOT / Path('BOGOM-CORE', 'v2', 'stage_source.py'),
-    REPO_ROOT / Path('BOGOM-INTELLIGENCE', 'body_language.py'),
-)
+
+
+def _iter_prod_files():
+    for path in sorted(REPO_ROOT.rglob("*.py")):
+        rel_parts = path.relative_to(REPO_ROOT).parts
+        if ".git" in rel_parts or "__pycache__" in rel_parts:
+            continue
+        if "tests" in rel_parts or "test" in rel_parts or path.name.startswith("test_"):
+            continue
+        yield path
 
 
 class BogomStrictJsonAllowNanTests(unittest.TestCase):
-    def test_target_files_disallow_nan(self):
+    def test_all_prod_files_disallow_nan(self):
         violations = []
-        for path in TARGET_FILES:
+        files = list(_iter_prod_files())
+        self.assertGreater(len(files), 0)
+        for path in files:
             tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
             for node in ast.walk(tree):
                 if (

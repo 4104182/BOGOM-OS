@@ -60,13 +60,13 @@ def measure(exe, path, mode, controller, cloud, previous=None, restore=False):
         assert controller.body and controller.enabled and not controller.store.error
         initial = controller.frames
         if previous:
-            before = json.dumps(controller.plan())
+            before = json.dumps(controller.plan(), allow_nan=False)
             controller.read(previous)
-            assert before == json.dumps(controller.plan()) and controller.frames == initial
+            assert before == json.dumps(controller.plan(), allow_nan=False) and controller.frames == initial
 
         def trial(offset,record=False):
             req = dict(plan=controller.plan(),offset=offset,record=record)
-            print(json.dumps(req),file=proc.stdin,flush=True)
+            print(json.dumps(req, allow_nan=False),file=proc.stdin,flush=True)
             result = json.loads(proc.stdout.readline(), parse_constant=_reject_constant)
             assert result['frames']==120 and result['session']==controller.session
             assert result['adjusted'] > 0 and result['measured'] > 0

@@ -63,7 +63,7 @@ def _encode(report: Report | Forgotten) -> str:
             elif type(value) is not expected:
                 raise ValueError("Invalid memory " + key)
     data["parents"] = sorted(report.parents)
-    return json.dumps(data, ensure_ascii=False, sort_keys=True)
+    return json.dumps(data, ensure_ascii=False, sort_keys=True, allow_nan=False)
 
 
 def _decode(payload: str) -> Report | Forgotten:

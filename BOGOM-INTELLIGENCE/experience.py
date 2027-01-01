@@ -32,7 +32,7 @@ def snapshot(desktop,backups):
                     raise ValueError("Повреждена база опыта")
             hashes[rel]=hashlib.sha256(dest.read_bytes()).hexdigest()
         if not hashes:return None
-        (stage/"manifest.json").write_text(json.dumps(dict(schema=1,files=hashes),sort_keys=True))
+        (stage/"manifest.json").write_text(json.dumps(dict(schema=1,files=hashes),sort_keys=True, allow_nan=False))
         target=backups/str(time.time_ns())
         os.rename(stage,target)
         return target

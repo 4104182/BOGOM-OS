@@ -97,7 +97,7 @@ class Stream:
         d=dict(total=self.total,hits=self.hits,rows=self.rows,scores=self.scores,weights=self.weights,counts=self.counts)
         d["checksum"]=prior.digest(d)
         self.driver.db.execute("INSERT OR REPLACE INTO experience VALUES(?,?,?)",
-                               (self.key,time.time_ns(),json.dumps(d,separators=(",",":"))))
+                               (self.key,time.time_ns(),json.dumps(d,separators=(",",":"), allow_nan=False)))
     def observe(self,w,h,now):
         scale=(w+h)//2
         if self.pending and not 0 < now-self.frame <= 3:
@@ -467,7 +467,7 @@ class Intelligence:
     def publish(self):
         tmp=self.folder/f".status-{self.pid}"
         with open(tmp,"w",encoding="utf-8") as f:
-            json.dump(self.summary(),f,ensure_ascii=False)
+            json.dump(self.summary(),f,ensure_ascii=False, allow_nan=False)
         os.chmod(tmp,0o600)
         os.replace(tmp,self.folder/"status.json")
 

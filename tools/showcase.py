@@ -52,4 +52,4 @@ with tempfile.TemporaryDirectory() as tmp:
     data['pending'] = trace['remaining']
     data['replayed'] = bool(boot['new_boot'] and boot['durable_receipt']['replayed'])
     assert (data['turns'],data['stop'],data['pending'],data['replayed']) == (['right','left'],'body_changed',['right'],True)
-    (root/'docs/assets/forms.json').write_text(json.dumps(data,separators=(',',':'))+'\n')
+    (root/'docs/assets/forms.json').write_text(json.dumps(data,separators=(',',':'), allow_nan=False)+'\n')

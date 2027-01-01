@@ -69,4 +69,4 @@ def run():
 
 
 if __name__ == '__main__':
-    print(json.dumps(dict(run(), processes=2, probes_matched=8)))
+    print(json.dumps(dict(run(), processes=2, probes_matched=8), allow_nan=False))
