@@ -8,12 +8,16 @@ import struct
 from semantic_memory import Meanings, digest, encode
 
 
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
+
 def visual(program):
     """Отпечаток строим по вершинам и граням, а не по названию модели."""
     import solids
     if not isinstance(program, str) or len(program) > 40000:
         raise ValueError('bad program')
-    doc = json.loads(program)
+    doc = json.loads(program, parse_constant=_reject_json_constant)
     parts = doc['parts']
     if not 1 <= len(parts) <= 96 or type(doc['seed']) is not int:
         raise ValueError('bad shape')

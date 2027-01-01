@@ -11,12 +11,16 @@ from pathlib import Path
 import sys
 import tempfile
 
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
 SEED = 1_000_000_000
 VERSION = "2.1.0-alpha.3"
 
 
 def record(root):
-    if json.loads((root / "versions.json").read_text())["version"] != VERSION:
+    if json.loads((root / "versions.json").read_text(), parse_constant=_reject_json_constant)["version"] != VERSION:
         raise ValueError("This replay requires BOGOM OS " + VERSION)
     sys.path.insert(0, str(root / "tools"))
     from compare_samples import prepare

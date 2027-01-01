@@ -4,6 +4,10 @@ import re
 
 from stage_source import HEX
 
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
 FORMAT = "bogom.core.signed/v1"
 LIMIT = 4096
 
@@ -25,7 +29,7 @@ def decode(raw):
     if len(raw) > LIMIT:
         raise ValueError("release_record_too_large")
     try:
-        record = json.loads(raw.decode("ascii"), object_pairs_hook=_unique)
+        record = json.loads(raw.decode("ascii"), object_pairs_hook=_unique, parse_constant=_reject_json_constant)
     except RecursionError:
         raise ValueError("malformed_release_record") from None
     if type(record) is not dict:

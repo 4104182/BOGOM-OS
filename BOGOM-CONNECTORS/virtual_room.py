@@ -7,6 +7,10 @@ import subprocess
 import sys
 import tempfile
 
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
 SERVICE = Path(__file__).resolve().parents[1] / "BOGOM-CORE" / "v2" / "local_service.py"
 STEPS = {"right": b"pilot turn right", "left": b"pilot turn left", "change-body": b"pilot new"}
 DEFAULT_STEPS = ("right", "left", "change-body", "right")
@@ -20,7 +24,7 @@ def request(core, command):
     raw = core.stdout.read(4096)
     if not raw or not raw.endswith(b"\n"):
         raise ValueError("CORE не передал полный ответ.")
-    reply = json.loads(raw)
+    reply = json.loads(raw, parse_constant=_reject_json_constant)
     if not isinstance(reply, dict):
         raise ValueError("Ответ CORE имеет неизвестный формат.")
     return reply

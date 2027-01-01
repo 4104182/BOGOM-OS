@@ -11,6 +11,10 @@ import time
 import unicodedata
 
 
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
+
 def key(text):
     return ' '.join(unicodedata.normalize('NFC', text).casefold().replace('ё', 'е').split())
 
@@ -88,7 +92,7 @@ class Meanings:
                 'WHERE episode=? ORDER BY id', (identity,)):
             if check != digest([previous, n, stamp, kind, term, payload, replaces]):
                 raise ValueError('broken semantic record')
-            rows.append(Event(n, stamp, kind, term, json.loads(payload), replaces))
+            rows.append(Event(n, stamp, kind, term, json.loads(payload, parse_constant=_reject_json_constant), replaces))
             previous = check
         if rows and (rows[0].kind != 'origin' or digest(rows[0].data['source']) != identity):
             raise ValueError('wrong semantic source')

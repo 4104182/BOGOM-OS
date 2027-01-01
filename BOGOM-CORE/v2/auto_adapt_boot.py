@@ -14,6 +14,10 @@ from adapt_inventory import snapshot
 from connector_search import local_candidates
 from device_topology import LIMIT, topology
 
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
 WORKER = Path(__file__).resolve()
 INVENTORY_SECONDS = 30  # macOS has two individually bounded profiler queries.
 CHANGE_CHECK_SECONDS = 5
@@ -39,7 +43,7 @@ def _worker_result(data, *, connectors):
         return CAMERA_HINTS[data], ({}, devices, None)
     if not connectors:
         raise ValueError("unexpected worker output")
-    summary = json.loads(data)
+    summary = json.loads(data, parse_constant=_reject_json_constant)
     hint, candidates = summary["camera_hint"], summary["candidates"]
     if (hint not in CAMERA_HINTS.values() or not isinstance(candidates, dict)
             or any(item not in CONNECTORS for item in candidates.items())):

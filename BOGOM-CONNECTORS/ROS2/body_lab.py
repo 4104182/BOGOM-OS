@@ -9,6 +9,10 @@ import socket
 import sys
 import time
 
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'BOGOM-INTELLIGENCE'))
 from body_discovery import Feedback,Probe
 from body_fixture import BodyCell
@@ -56,7 +60,7 @@ def run(body,load,fault,return_test):
         await_frame(lambda:bool(queue),.5)
         if len(queue)!=1:
             raise ValueError('ambiguous frame')
-        return json.loads(queue.pop().data)
+        return json.loads(queue.pop().data, parse_constant=_reject_json_constant)
 
     def sensor(request):
         packet=Probe(**transmit(action,request,requests))

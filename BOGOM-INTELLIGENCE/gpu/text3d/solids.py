@@ -5,6 +5,10 @@ import bisect,json,random,struct,sys
 from pathlib import Path
 from functools import lru_cache
 
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
 @lru_cache(maxsize=32)
 def solid(kind):
     pts=[];faces=[]
@@ -71,7 +75,7 @@ def solid(kind):
         circle(n,1,1 if kind=='tube' else .68 if kind=='trunk' else .012)
         caps(n)
     else:
-        w=json.loads(Path(__file__).with_name('profiles.json').read_bytes())[kind]
+        w=json.loads(Path(__file__).with_name('profiles.json').read_bytes(), parse_constant=_reject_json_constant)[kind]
         n=36
         for j in range(34):
             h=j/33;u=h*11;i=min(10,int(u))
@@ -143,5 +147,5 @@ def dust(parts,seed):
     return out
 
 if __name__=='__main__':
-    data=json.loads(sys.stdin.buffer.readline(65536))
+    data=json.loads(sys.stdin.buffer.readline(65536), parse_constant=_reject_json_constant)
     sys.stdout.buffer.write(dust(data['parts'],data['seed']))

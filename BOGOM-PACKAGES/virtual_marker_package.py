@@ -11,6 +11,10 @@ from typing import Callable, Optional
 
 from capability_registry import Need, Provider
 
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
 MODEL_DIR = Path(__file__).resolve().parents[1] / "BOGOM-VISION" / "virtual_marker"
 PACKAGE = "virtual-room"
 COMPONENT = "virtual-marker-mlp"
@@ -63,7 +67,7 @@ def inspect_package(weights_path=None):
     except (ImportError, OSError, SyntaxError):
         return MarkerPackage("predictor_unavailable")
     try:
-        predictor = partial(model.predict, weights=json.loads(data))
+        predictor = partial(model.predict, weights=json.loads(data, parse_constant=_reject_json_constant))
         observed = predictor(bytes(MANIFEST["input"]["bytes"]))
     except (AttributeError, KeyError, TypeError, ValueError):
         return MarkerPackage("predictor_check_failed")

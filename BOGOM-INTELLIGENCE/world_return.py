@@ -12,6 +12,10 @@ from world_memory import Worlds, replay_world, retain
 from world_reference import Lane, REASONS, alike, issue, parse, select, serial
 from world_model import GOAL_TOLERANCE
 
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
 SCHEMA = 'bogom.virtual-journey/1'
 
 
@@ -136,7 +140,7 @@ class Journeys:
         tip = SCHEMA
         for parent, key, payload, raw in db.execute(
                 'SELECT previous,stamp,payload,trial FROM journeys ORDER BY id'):
-            event = json.loads(payload)
+            event = json.loads(payload, parse_constant=_reject_json_constant)
             if (parent != tip or digest([parent,event]) != key
                     or event['trial'] != (digest(raw) if raw else None)):
                 raise ValueError('damaged journey')
@@ -149,7 +153,7 @@ class Journeys:
                     if event.get('screen') is None:
                         for item in history:
                             item.pop('screen',None)
-                    record = replay_world(json.loads(raw), history)
+                    record = replay_world(json.loads(raw, parse_constant=_reject_json_constant), history)
                     if encode(verdict(event,record)) != encode(event['result']):
                         raise ValueError('changed transfer')
             apply(rows, event)

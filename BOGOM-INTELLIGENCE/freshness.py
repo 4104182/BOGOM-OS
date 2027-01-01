@@ -9,6 +9,10 @@ from probe_search import decode,search
 from sensor_trust import compare,origins,ticket
 
 
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
+
 def period(stamp):
     """Такт наблюдения и номер изменения обстановки выдаёт отдельный источник."""
     return digest([stamp[k] for k in ('session','generation','object','binding','epoch','tick')])
@@ -244,7 +248,7 @@ def before_use(journal,task,body,context,source,*,budget=6000,force=False,allowe
         return dict(choice=None,stage='deferred',reason=reason,spent=0,
                     command_ready=False,same_cause=None)
     def copy(x):
-        return json.loads(encode(x))
+        return json.loads(encode(x), parse_constant=_reject_json_constant)
     events,_=journal.history()
     view=active(events,scope(task,body))
     if not view or view['mapping']['binding']!=digest(body):

@@ -6,8 +6,12 @@ import subprocess
 import sys
 import tempfile
 
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
 root = Path(__file__).resolve().parents[1]
-info = json.loads((root / "versions.json").read_text())
+info = json.loads((root / "versions.json").read_text(), parse_constant=_reject_json_constant)
 if sorted(p.name for p in root.glob("BOGOM-*") if p.is_dir()) != info["modules"]:
     raise SystemExit("Неверный состав модулей")
 # В истории и записях опытов остаются номера прежних выпусков.
@@ -28,7 +32,7 @@ for field, value in (("BOGOMRelease", version), ("CFBundleShortVersionString", v
 def run(script, *args):
     with tempfile.TemporaryDirectory() as work:
         return json.loads(subprocess.check_output(
-            [sys.executable, "-E", "-s", "-S", "-B", root / script, *args], cwd=work, timeout=30))
+            [sys.executable, "-E", "-s", "-S", "-B", root / script, *args], cwd=work, timeout=30), parse_constant=_reject_json_constant)
 
 
 status = run("BOGOM-CORE/v2/corectl.py", "status")

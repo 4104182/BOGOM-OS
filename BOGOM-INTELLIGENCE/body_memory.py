@@ -10,6 +10,10 @@ from body_discovery import Bench,Probe,Feedback,SCHEMA,investigate
 from experiment_memory import encode
 
 
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
+
 def replay_body(record,history,reference=None):
     if (type(record) is not dict or record.get('schema')!=SCHEMA or
             not 1<=len(record['log'])<=240 or len(encode(record))>300000):
@@ -69,7 +73,7 @@ class BodyJournal:
                 'SELECT id,session,record,checksum FROM episodes WHERE scope=? ORDER BY id',(scope,)):
             if sha256(payload.encode()).hexdigest()!=checksum:
                 raise ValueError("damaged body record")
-            latest=replay_body(json.loads(payload),prior,reference_of(latest))
+            latest=replay_body(json.loads(payload, parse_constant=_reject_json_constant),prior,reference_of(latest))
             bench=Bench(**latest['bench'])
             if bench.session!=session or encode(bench.scope())!=scope:
                 raise ValueError('wrong body journal')

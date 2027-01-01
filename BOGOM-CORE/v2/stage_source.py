@@ -10,6 +10,10 @@ import shutil
 import stat
 from zipfile import BadZipFile, ZipFile, ZIP_DEFLATED, ZIP_STORED
 
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
 MAX_TOTAL = 32 * 1024 * 1024
 MAX_FILE = 4 * 1024 * 1024
 MAX_MANIFEST = 512 * 1024
@@ -67,7 +71,7 @@ def _paths(files):
 def read_manifest(manifest, manifest_sha256):
     data = _bounded(manifest, MAX_MANIFEST)
     _check_digest(manifest_sha256, data)
-    spec = json.loads(data, object_pairs_hook=_unique_pairs)
+    spec = json.loads(data, object_pairs_hook=_unique_pairs, parse_constant=_reject_json_constant)
     if (not isinstance(spec, dict) or set(spec) != {"format", "archive_sha256", "files"}
             or spec["format"] != FORMAT or not isinstance(spec["files"], dict)
             or not 1 <= len(spec["files"]) <= MAX_FILES):

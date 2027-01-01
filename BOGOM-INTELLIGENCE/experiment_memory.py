@@ -7,6 +7,10 @@ import sqlite3
 from causal_study import Experiment, Station, Measurement, SCHEMA, FACTORS, OUTPUTS, RESOLUTION
 
 
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
+
+
 def encode(data):
     return json.dumps(data,sort_keys=True,allow_nan=False,separators=(',',':'))
 
@@ -87,7 +91,7 @@ class Experiments:
                                (encode(station.key()),)).fetchone()
             if not row:
                 return None,None
-            evidence=replay(json.loads(row[0]))
+            evidence=replay(json.loads(row[0], parse_constant=_reject_json_constant))
             if station is not None and Station(**evidence['station']).key()!=station.key():
                 raise ValueError('wrong calibration or geometry')
             return evidence,row[1]
