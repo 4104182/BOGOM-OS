@@ -145,7 +145,7 @@ class ObjectHistory:
                 (scope,session,track,revision,created_ns,position,size,match_distance,margin,
                  result,peak_n,compression_m,slope_n_m) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)''',
                 (spec.scope(), spec.session, v.track, v.revision, time.time_ns(),
-                 json.dumps(v.center_m), json.dumps(v.size_m), v.distance, v.margin,
+                 json.dumps(v.center_m, allow_nan=False), json.dumps(v.size_m, allow_nan=False), v.distance, v.margin,
                  result, peak, compression, slope))
 
             if forecast is not None:

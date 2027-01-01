@@ -31,7 +31,7 @@ def run(interactive=False):
                     command = 'pilot '+step
                     reply = request(proc,command.encode())
                     if interactive:
-                        print(json.dumps(reply),flush=True)
+                        print(json.dumps(reply, allow_nan=False),flush=True)
                     else:
                         events.append(dict(command=command,reply=reply))
             finally:

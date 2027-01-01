@@ -65,7 +65,7 @@ def run(module, expected):
             proc = subprocess.run(
                 [sys.executable, "-IB", str(Path(__file__).resolve()), "--module", module],
                 cwd=ROOT, env=dict(os.environ, TMPDIR=work, TEMP=work, TMP=work),
-                input=json.dumps(expected), encoding="utf-8", stdout=subprocess.PIPE,
+                input=json.dumps(expected, allow_nan=False), encoding="utf-8", stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT, timeout=600)
         except subprocess.TimeoutExpired as exc:
             return False, (exc.stdout or b"").decode(errors="replace") + "\nTimeout after 600 seconds", 600

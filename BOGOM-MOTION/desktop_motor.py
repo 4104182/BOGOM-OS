@@ -25,7 +25,7 @@ def signature(mode, joints):
         parent, role, size = row
         if not ((parent==-1 and role==0 if i==0 else 0<=parent<i) and 0<=role<=14 and 0<=size<=5500):
             return None
-    token=sha256(json.dumps([mode,joints],separators=(',',':')).encode()).hexdigest()
+    token=sha256(json.dumps([mode,joints],separators=(',',':'), allow_nan=False).encode()).hexdigest()
     keys=[f'{mode}/{r}/{min(9,s//80)}/{joints[p][1] if i else -1}' for i,(p,r,s) in enumerate(joints)]
     return token,keys
 
@@ -99,7 +99,7 @@ class MotorMemory:
         try:
             with self.db:
                 self.db.execute('INSERT OR REPLACE INTO virtual_v1 VALUES(?,?,?,?)',
-                                (body.body_id,now,frames,json.dumps(model)))
+                                (body.body_id,now,frames,json.dumps(model, allow_nan=False)))
                 # У похожих тел передаём только оценку отклика по роли и длине.
                 groups={}
                 for key,ab,valid in zip(keys,model,active):
@@ -107,7 +107,7 @@ class MotorMemory:
                 for key,pairs in groups.items():
                     a,b=(sum(v)/len(v) for v in zip(*pairs))
                     self.db.execute('INSERT OR REPLACE INTO virtual_v1 VALUES(?,?,?,?)',
-                                    (key,now,0,json.dumps([a,b])))
+                                    (key,now,0,json.dumps([a,b], allow_nan=False)))
             return True
         except sqlite3.Error:
             self.error=True
