@@ -100,5 +100,5 @@ def topology():
             pass
     counts = {kind: None if ids is None else len(ids) for kind, ids in groups.items()}
     # Отпечаток сравнивается только внутри работающего CORE.
-    digest = hashlib.sha256(json.dumps(groups, sort_keys=True).encode("ascii")).hexdigest()
+    digest = hashlib.sha256(json.dumps(groups, sort_keys=True, allow_nan=False).encode("ascii")).hexdigest()
     return counts, digest

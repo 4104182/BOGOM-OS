@@ -135,7 +135,7 @@ def main():
         result = stage(args.archive, args.manifest, args.manifest_sha256, args.destination)
     except (OSError, ValueError, BadZipFile) as exc:
         parser.exit(1, f"Source not staged: {exc}\n")
-    print(json.dumps(result, sort_keys=True))
+    print(json.dumps(result, sort_keys=True, allow_nan=False))
     return 0
 
 

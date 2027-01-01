@@ -136,7 +136,7 @@ def main():
                         help="report from a fresh process without verifying a frame")
     args = parser.parse_args()
     if args.two_cameras:
-        print(json.dumps(two_camera_demo(), indent=2))
+        print(json.dumps(two_camera_demo(), indent=2, allow_nan=False))
         return 0
     check = FixtureSelfCheck()
     grants = (ExistingReadGrant(_OFFER.channel.name, 20),)
@@ -145,7 +145,7 @@ def main():
         result["decision"] = check.verify(_SAMPLE, grants, now=10)
         result["after"] = check.report(grants, now=10)
         result["expired"] = check.report(grants, now=15)
-    print(json.dumps(result, indent=2))
+    print(json.dumps(result, indent=2, allow_nan=False))
     return 0
 
 

@@ -125,7 +125,7 @@ class LoopbackStatus:
             result = {"schema": "bogom.core.loopback-status/v1", "state": state}
         else:
             result = {"status": "denied"}
-        body = json.dumps(result, separators=(",", ":")).encode("ascii")
+        body = json.dumps(result, separators=(",", ":"), allow_nan=False).encode("ascii")
         connection.settimeout(TIMEOUT)
         head = (f"HTTP/1.1 {code} {'OK' if code == 200 else 'Rejected'}\r\n"
                 f"Content-Type: application/json\r\nContent-Length: {len(body)}\r\n"

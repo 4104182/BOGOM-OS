@@ -457,4 +457,4 @@ def demo():
 
 if __name__ == "__main__":
     import json
-    print(json.dumps(demo()))
+    print(json.dumps(demo(), allow_nan=False))

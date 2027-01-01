@@ -57,7 +57,7 @@ class ObjectSensorFixture:
             self._body = binding
             msg = json.dumps({"object_id": object_id, "diary_session": diary_session,
                               "nonce": secrets.token_hex(16), "interface": INTERFACE},
-                             separators=(",", ":"), ensure_ascii=True).encode("ascii")
+                             separators=(",", ":"), ensure_ascii=True, allow_nan=False).encode("ascii")
             try:
                 if os.write(self._request, msg + b"\n") != len(msg) + 1:
                     raise BlockingIOError

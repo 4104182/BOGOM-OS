@@ -66,7 +66,7 @@ def _publish(snapshot, directory):
         created = True
         with os.fdopen(fd, "wb") as target:
             os.fchmod(target.fileno(), 0o600)
-            target.write((json.dumps(snapshot, separators=(",", ":"), sort_keys=True) + "\n").encode())
+            target.write((json.dumps(snapshot, separators=(",", ":"), sort_keys=True, allow_nan=False) + "\n").encode())
             target.flush()
             os.fsync(target.fileno())
         os.replace(temp_name, FILE_NAME, src_dir_fd=handle, dst_dir_fd=handle)

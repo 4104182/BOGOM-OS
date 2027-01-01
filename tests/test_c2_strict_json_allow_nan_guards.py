@@ -15,6 +15,17 @@ TARGET_FILES = (
     REPO_ROOT / Path('BOGOM-CORE', 'v2', 'core_release.py'),
     REPO_ROOT / Path('BOGOM-CORE', 'v2', 'corectl.py'),
     REPO_ROOT / Path('BOGOM-CORE', 'v2', 'desktop_presence.py'),
+    REPO_ROOT / Path('BOGOM-CORE', 'v2', 'device_topology.py'),
+    REPO_ROOT / Path('BOGOM-CORE', 'v2', 'local_core.py'),
+    REPO_ROOT / Path('BOGOM-CORE', 'v2', 'local_execution.py'),
+    REPO_ROOT / Path('BOGOM-CORE', 'v2', 'loopback_status.py'),
+    REPO_ROOT / Path('BOGOM-CORE', 'v2', 'object_sensor_fixture.py'),
+    REPO_ROOT / Path('BOGOM-CORE', 'v2', 'panel_status.py'),
+    REPO_ROOT / Path('BOGOM-CORE', 'v2', 'plan_calendar.py'),
+    REPO_ROOT / Path('BOGOM-CORE', 'v2', 'presence_budget.py'),
+    REPO_ROOT / Path('BOGOM-CORE', 'v2', 'self_model_demo.py'),
+    REPO_ROOT / Path('BOGOM-CORE', 'v2', 'stage_source.py'),
+    REPO_ROOT / Path('BOGOM-INTELLIGENCE', 'body_language.py'),
 )
 
 
