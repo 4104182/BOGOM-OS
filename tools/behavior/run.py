@@ -25,8 +25,13 @@ def core():
     assert same['turns'][:2] == changed['turns'] and changed['remaining'] == ['right']
     assert changed['stop'] == 'body_changed' and len(changed['turns']) == 2
     assert all(t['accepted'] and t['result']=='confirmed' for t in same['turns'])
-    states = json.loads(subprocess.check_output(
-        [sys.executable,'-B',ROOT/'BOGOM-CORE/v2/body_adapt_demo.py']))
+    def _reject_constant(token):
+        raise ValueError(f"Invalid JSON constant: {token}")
+
+    states = json.loads(
+        subprocess.check_output(
+            [sys.executable,'-B',ROOT/'BOGOM-CORE/v2/body_adapt_demo.py'], timeout=60),
+        parse_constant=_reject_constant)
     camera = []
     for key in ('avatar_verified','new_vacuum','return_before_read','return_after_read'):
         state = states[key]
@@ -50,7 +55,7 @@ def core():
 
 def measure(exe, path, mode, controller, cloud, previous=None, restore=False):
     with subprocess.Popen([exe,path,mode],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True) as proc:
-        joints = json.loads(proc.stdout.readline())
+        joints = json.loads(proc.stdout.readline(), parse_constant=_reject_constant)
         controller.attach(cloud,mode,joints)
         assert controller.body and controller.enabled and not controller.store.error
         initial = controller.frames
@@ -62,7 +67,7 @@ def measure(exe, path, mode, controller, cloud, previous=None, restore=False):
         def trial(offset,record=False):
             req = dict(plan=controller.plan(),offset=offset,record=record)
             print(json.dumps(req),file=proc.stdin,flush=True)
-            result = json.loads(proc.stdout.readline())
+            result = json.loads(proc.stdout.readline(), parse_constant=_reject_constant)
             assert result['frames']==120 and result['session']==controller.session
             assert result['adjusted'] > 0 and result['measured'] > 0
             return result
@@ -101,7 +106,7 @@ def run():
         tmp = Path(work)
         exe = tmp/'motor'
         subprocess.run(['swiftc','-O',APP/'Motion.swift',APP/'Skeleton.swift',
-                        MOTION/'VirtualMotor.swift',Path(__file__).with_name('main.swift'),'-o',exe],check=True)
+                        MOTION/'VirtualMotor.swift',Path(__file__).with_name('main.swift'),'-o',exe],check=True,timeout=120)
         db = tmp/'motor.sqlite'
         motor = DesktopMotor(db)
         previous = None
@@ -134,7 +139,7 @@ if __name__ == '__main__':
     result = core() if args.core_only else run()
     if args.verify:
         from math import isclose
-        published = json.loads((ROOT/'docs/assets/behavior.json').read_text())
+        published = json.loads((ROOT/'docs/assets/behavior.json').read_text(), parse_constant=_reject_constant)
         for field in ('control','switch','events','camera'):
             assert result[field] == published[field], field
         if not args.core_only:

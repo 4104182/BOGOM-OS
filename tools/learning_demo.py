@@ -43,7 +43,7 @@ def session(path, mode):
 
 def run():
     with tempfile.TemporaryDirectory() as work:
-        subprocess.run(['bash', src / 'build.sh', Path(work) / 'demo.dylib'], check=True)
+        subprocess.run(['bash', src / 'build.sh', Path(work) / 'demo.dylib'], check=True, timeout=120)
 
         def child(mode):
             script = (
@@ -52,7 +52,11 @@ def run():
                 "print(json.dumps(worker(Path.cwd(), sys.argv[2])))"
             )
             cmd = [sys.executable, '-I', '-B', '-c', script, Path(__file__).resolve(), mode]
-            return json.loads(subprocess.check_output(cmd, cwd=work))
+            def _reject_constant(token):
+                raise ValueError(f"Invalid JSON constant: {token}")
+
+            return json.loads(subprocess.check_output(cmd, cwd=work, timeout=60),
+                              parse_constant=_reject_constant)
 
         before = child('train')
         after = child('restore')

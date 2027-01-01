@@ -1,5 +1,8 @@
 """Проверка состава открытого дерева и ZIP. Не заменяет ручную проверку."""
 import json
+
+def _reject_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
 from pathlib import Path, PurePosixPath
 import re
 import subprocess
@@ -7,7 +10,7 @@ import sys
 import zipfile
 
 root = Path(__file__).resolve().parents[1]
-modules = set(json.loads((root / 'versions.json').read_text())['modules'])
+modules = set(json.loads((root / 'versions.json').read_text(), parse_constant=_reject_constant)['modules'])
 blocked = re.compile(r'(?i)(^|/)(\.env(?:\..*)?|private|secrets?|research|local_state|runtime_state|credentials|\.ssh|\.git|__pycache__)(/|$)|\.(pem|key|sqlite3?|db|log|p12|pfx|pyc)$')
 patterns = [rb'/(?:Users|home)/[^/\s]+/', rb'[A-Z]:\\Users\\', rb'-----BEGIN [A-Z ]*PRIVATE KEY-----',
             rb'gh[pousr]_[A-Za-z0-9]{36,}', rb'github_pat_[A-Za-z0-9_]{40,}',rb'AKIA[A-Z0-9]{16}']
@@ -42,7 +45,7 @@ if len(sys.argv)>1:
         check(entries())
 else:
     def tracked():
-        for name in subprocess.check_output(['git','ls-files','-z'],cwd=root).decode().split('\0'):
+        for name in subprocess.check_output(['git','ls-files','-z'],cwd=root,timeout=30).decode().split('\0'):
             if name:
                 path=root/name
                 if path.is_symlink() or not path.resolve().is_relative_to(root):

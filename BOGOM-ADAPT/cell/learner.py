@@ -38,7 +38,7 @@ def build() -> Path:
             binary = Path(tmp) / "worker"
             flags = ["-arch", process["machine"]] if process["system"] == "Darwin" else []
             subprocess.run([os.environ.get("CXX", "c++"), *flags, "-std=c++17", "-O3",
-                            str(HERE / "worker.cpp"), "-o", str(binary)], check=True)
+                            str(HERE / "worker.cpp"), "-o", str(binary)], check=True, timeout=120)
             os.replace(binary, target)
     return target
 
@@ -104,7 +104,10 @@ def read_state(path, task):
         return None
     if path.stat().st_size > 32768:
         raise ValueError("Слишком большой файл состояния")
-    state = json.loads(path.read_text(encoding="utf-8"))
+    def _reject_constant(token):
+        raise ValueError(f"Недопустимая JSON-константа: {token}")
+
+    state = json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_constant)
     if not isinstance(state,dict) or state.pop("checksum", None) != digest(state):
         raise ValueError("Нарушена целостность состояния")
     if state.get("task") != task or state.get("schema") != VERSION:

@@ -24,7 +24,7 @@ def needs_matrix(event, ref_type, base):
     # Обе стороны переименования важны, особенно при перемещении кода в документацию.
     result = subprocess.run(
         ["git", "diff", "--no-renames", "--name-only", "-z", base, "HEAD", "--"],
-        stdout=subprocess.PIPE)
+        stdout=subprocess.PIPE, timeout=30)
     if result.returncode or not result.stdout:
         return True
     paths = result.stdout.rstrip(b"\0").split(b"\0")
