@@ -115,15 +115,26 @@ def mesh(parts):
     return [tuple((a-b)*scale for a,b in zip(pt,mid)) for pt in pts],faces
 
 def write_obj(parts,folder):
-    import tempfile,os
+    import tempfile
     pts,faces=mesh(parts)
     folder=Path(folder)
     folder.mkdir(exist_ok=True,parents=True,mode=0o700)
-    with tempfile.NamedTemporaryFile('w',dir=folder,prefix='BOGOM-',suffix='.obj',delete=False) as f:
-        f.write('# BOGOM Text3D\no Form\n')
-        for p in pts:f.write('v %.7f %.7f %.7f\n'%p)
-        for i,j,k in faces:f.write(f'f {i+1} {j+1} {k+1}\n')
-        return Path(f.name)
+    tmp=None
+    committed=False
+    try:
+        with tempfile.NamedTemporaryFile('w',dir=folder,prefix='BOGOM-',suffix='.obj',delete=False) as f:
+            tmp=Path(f.name)
+            f.write('# BOGOM Text3D\no Form\n')
+            for p in pts:f.write('v %.7f %.7f %.7f\n'%p)
+            for i,j,k in faces:f.write(f'f {i+1} {j+1} {k+1}\n')
+        committed=True
+        return tmp
+    finally:
+        if tmp is not None and not committed:
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
 
 def dust(parts,seed):
     pts,faces=mesh(parts)

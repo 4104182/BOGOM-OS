@@ -21,36 +21,58 @@ with tempfile.TemporaryDirectory() as d:
         a=json.loads(p.stdout.readline())
         assert a.get('sequence')==i,a
         return a
-    def close():
-        p.stdin.close()
-        assert p.wait(timeout=5)==0
+    def close(proc, check=True):
+        if proc.stdin is not None and not proc.stdin.closed:
+            proc.stdin.close()
+        try:
+            rc=proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            rc=proc.wait(timeout=5)
+        finally:
+            if proc.stdout is not None and not proc.stdout.closed:
+                proc.stdout.close()
+        if check:
+            assert rc==0, rc
     p=open_driver()
-    for i in range(1,556):ask(i)
-    print(ask(556,'Покажи интеллект')['reply']['answer'])
-    s=status()['streams']['particles/self']
-    assert s['observed']==555 and s['retained']==427,s
-    assert all(s['recent'][k][1]==64 for k in ('Pulse','Forge','Cell','Seam'))
-    ask(556)
-    close()
+    try:
+        for i in range(1,556):ask(i)
+        print(ask(556,'Покажи интеллект')['reply']['answer'])
+        s=status()['streams']['particles/self']
+        assert s['observed']==555 and s['retained']==427,s
+        assert all(s['recent'][k][1]==64 for k in ('Pulse','Forge','Cell','Seam'))
+        ask(556)
+        close(p, check=True)
+    finally:
+        if p.poll() is None:
+            close(p, check=False)
     p=open_driver()
-    print(ask(1,'Покажи опыт')['reply']['answer'])
-    assert status()['streams']['particles/self']['restored']==555
-    a=ask(2,'Стань птицей')
-    m=a['scene']['motor']
-    assert m
-    packet=dict(session=m['session'],cloud=m['cloud'],rows=[[.02,0,.01,.01,0]]*2,frames=20,error=.002)
-    for i in range(3,25):ask(i,revision=1,motor=packet)
-    print(ask(25,'Покажи прогноз',1,packet)['reply']['answer'])
-    assert len(status()['streams'])==2
-    assert all(v['observed']==22 for v in status()['streams'].values())
-    ask(26,'Останови обучение',1)
-    for i in range(27,30):ask(i,revision=1,motor=packet)
-    close()
+    try:
+        print(ask(1,'Покажи опыт')['reply']['answer'])
+        assert status()['streams']['particles/self']['restored']==555
+        a=ask(2,'Стань птицей')
+        m=a['scene']['motor']
+        assert m
+        packet=dict(session=m['session'],cloud=m['cloud'],rows=[[.02,0,.01,.01,0]]*2,frames=20,error=.002)
+        for i in range(3,25):ask(i,revision=1,motor=packet)
+        print(ask(25,'Покажи прогноз',1,packet)['reply']['answer'])
+        assert len(status()['streams'])==2
+        assert all(v['observed']==22 for v in status()['streams'].values())
+        ask(26,'Останови обучение',1)
+        for i in range(27,30):ask(i,revision=1,motor=packet)
+        close(p, check=True)
+    finally:
+        if p.poll() is None:
+            close(p, check=False)
     p=open_driver()
-    ask(1);ask(2)
-    assert status()['state']=='disabled'
-    ask(3,'Включи обучение')
-    ask(4);ask(5,'Сохрани опыт')
-    assert status()['streams']['particles/self']['observed']==557,status()
-    close()
+    try:
+        ask(1);ask(2)
+        assert status()['state']=='disabled'
+        ask(3,'Включи обучение')
+        ask(4);ask(5,'Сохрани опыт')
+        assert status()['streams']['particles/self']['observed']==557,status()
+        close(p, check=True)
+    finally:
+        if p.poll() is None:
+            close(p, check=False)
     print('PASS 3 launches, rollover, body switch, pause, motor, save, restore')

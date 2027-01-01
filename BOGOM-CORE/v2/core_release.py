@@ -64,11 +64,21 @@ def _sync_directory(path):
 
 
 def _select(root, data):
-    with tempfile.NamedTemporaryFile(dir=root, mode="w", delete=False) as out:
-        json.dump(data, out, allow_nan=False)
-        out.flush()
-        os.fsync(out.fileno())
-    os.replace(out.name, root / "selection.json")
+    tmp = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=root, mode="w", delete=False) as out:
+            tmp = Path(out.name)
+            json.dump(data, out, allow_nan=False)
+            out.flush()
+            os.fsync(out.fileno())
+        os.replace(tmp, root / "selection.json")
+        tmp = None
+    finally:
+        if tmp is not None:
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
     _sync_directory(root)
     return data
 
