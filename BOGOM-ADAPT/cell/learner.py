@@ -122,7 +122,12 @@ def write_state(path, state):
     path.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=path.parent)
     try:
-        with os.fdopen(fd,"w",encoding="utf-8") as file:
+        try:
+            file = os.fdopen(fd,"w",encoding="utf-8")
+        except BaseException:
+            os.close(fd)
+            raise
+        with file:
             json.dump(dict(state,checksum=digest(state)),file,allow_nan=False,sort_keys=True)
             file.flush()
             os.fsync(file.fileno())

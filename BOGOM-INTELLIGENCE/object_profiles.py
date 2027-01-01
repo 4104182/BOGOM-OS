@@ -76,7 +76,12 @@ def save(folder,profiles):
     doc['digest']=prior.digest(doc)
     fd,name=tempfile.mkstemp(dir=folder,prefix='.virtual-')
     try:
-        with os.fdopen(fd,'w') as stream:
+        try:
+            stream = os.fdopen(fd,'w')
+        except BaseException:
+            os.close(fd)
+            raise
+        with stream:
             json.dump(doc,stream,allow_nan=False)
             stream.flush()
             os.fsync(stream.fileno())

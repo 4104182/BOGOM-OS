@@ -83,14 +83,10 @@ class OsOpenFdopenUnlinkGuardTests(unittest.TestCase):
                         violations.append(f"{rel}:{node.lineno}")
         self.assertEqual(violations, [], f"unguarded os.unlink in finally: {violations}")
 
-    def test_fixed_files_guard_os_fdopen(self):
-        targets = [
-            "BOGOM-PACKAGES/virtual_marker_package.py",
-            "BOGOM-CORE/v2/panel_status.py",
-        ]
+    def test_repo_os_fdopen_has_baseexception_close_guard(self):
         violations = []
-        for rel in targets:
-            src = (REPO_ROOT / rel).read_text(encoding="utf-8")
+        for rel, path in _iter_non_test_py_files():
+            src = path.read_text(encoding="utf-8", errors="replace")
             tree = ast.parse(src, filename=rel)
             lines = src.splitlines()
             for node in ast.walk(tree):
