@@ -2,6 +2,10 @@
 from datetime import datetime, timezone
 from pathlib import Path
 import json
+
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
 import text3d
 import form_reasoning as reason
 import re
@@ -36,7 +40,7 @@ def target(text):
 def status():
     try:
         p = Path.home()/"Library/Application Support/BOGOM/CORE-v2/health/panel-status.json"
-        data = json.loads(p.read_bytes())
+        data = json.loads(p.read_bytes(), parse_constant=_reject_json_constant)
         age = (datetime.now(timezone.utc) - datetime.fromisoformat(data["observed_at"])).total_seconds()
         if data["schema"] == "bogom.core.panel-status/v1" and 0 <= age < 60:
             if data["state"] == "ready":
@@ -248,12 +252,12 @@ class Dialogue:
             self.temporary=self.preview
             return None
         if self.program and text in ("сколько у тебя деталей","сколько деталей","сколько частей"):
-            return "Деталей в форме — "+str(len(json.loads(self.program)["parts"]))+"."
+            return "Деталей в форме — "+str(len(json.loads(self.program, parse_constant=_reject_json_constant)["parts"]))+"."
         resize=re.fullmatch(r"сделай (?:(?:его|ее|их|форму) )?(шире|уже|выше|ниже)",text)
         if resize:
             if not self.program:return "Сначала создайте объект по описанию."
             scale={"шире":(1.2,1,1),"уже":(1/1.2,1,1),"выше":(1,1.2,1),"ниже":(1,1/1.2,1)}[resize[1]]
-            doc=json.loads(self.program)
+            doc=json.loads(self.program, parse_constant=_reject_json_constant)
             parts=list(text3d.place(doc["parts"],scale))
             if any(min(row[4:7])<=0 or max(map(abs,row[1:]))>=10000 for row in parts):
                 return "Достигнут предел изменения размеров."
@@ -272,7 +276,7 @@ class Dialogue:
         if text in ("сохрани модель","сохрани 3d","экспорт obj","сохрани объект","сохрани в obj"):
             if not self.program:return "Сначала создайте объект по описанию."
             try:
-                path=text3d.write_obj(json.loads(self.program)["parts"],self.storage/"OBJ")
+                path=text3d.write_obj(json.loads(self.program, parse_constant=_reject_json_constant)["parts"],self.storage/"OBJ")
                 return "Сохранил "+path.name+" в папку BOGOM/Text3D/OBJ."
             except (OSError,ValueError):return "Не удалось сохранить модель."
         remember=re.fullmatch(r"запомни (?:эту )?(?:форму|модель|объект) как (.+)",text)

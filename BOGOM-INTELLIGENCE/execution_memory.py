@@ -1,6 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Основания виртуального сравнения. Поздние наблюдения не заменяют исходную запись."""
 import json
+
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
 from math import isfinite
 
 from causal_study import settings
@@ -174,19 +178,19 @@ class Review:
                 continue
             for address in self.slots:
                 try:
-                    item = readers[origin](json.loads(address))
+                    item = readers[origin](json.loads(address, parse_constant=_reject_json_constant))
                     if item is None:
                         continue
                     if type(item) is not dict or encode(item.get('scope')) != address:
                         raise ValueError('foreign contact window')
                     # Не сохраняем ссылки на изменяемые объекты адаптера.
-                    item = json.loads(encode(item))
+                    item = json.loads(encode(item), parse_constant=_reject_json_constant)
                     if self.accept(origin, item):
                         extra.append([origin, item])
                 except Exception:
                     # Ошибка адаптера не отменяет факты из остальных окон.
                     # Запоминаем окно запроса, данные чужого профиля не копируем.
-                    missing = dict(scope=json.loads(address), readings=None)
+                    missing = dict(scope=json.loads(address, parse_constant=_reject_json_constant), readings=None)
                     if self.accept(origin, missing):
                         extra.append([origin, missing])
         return extra
@@ -199,7 +203,7 @@ class Review:
             if (n != self.revision + 1 or previous != parent
                     or digest([self.series, n, parent, raw]) != key):
                 raise ValueError('damaged execution history')
-            packet = json.loads(raw)
+            packet = json.loads(raw, parse_constant=_reject_json_constant)
             if not packet or not all(self.accept(*item) for item in packet):
                 raise ValueError('duplicate execution history')
             parent, self.revision = key, n

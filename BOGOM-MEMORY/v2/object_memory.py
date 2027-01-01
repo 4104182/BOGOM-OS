@@ -3,6 +3,10 @@
 from dataclasses import dataclass
 from math import isfinite
 import json
+
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
 import sqlite3
 import time
 from typing import Optional, Tuple
@@ -166,7 +170,7 @@ class ObjectHistory:
                 continue
             if not isinstance(record,str) or len(record)>65536:
                 raise ValueError('invalid forecast')
-            summary=json.loads(record)
+            summary=json.loads(record, parse_constant=_reject_json_constant)
             if type(summary) is not dict:
                 raise ValueError('invalid forecast')
             yield summary
@@ -175,18 +179,18 @@ class ObjectHistory:
         """Отдельный подбор похожих форм. Не переносим название, позу или разрешения."""
         def context(key):
             return key[0],key[2:4],key[5:]
-        target=context(json.loads(spec.scope()))
+        target=context(json.loads(spec.scope(), parse_constant=_reject_json_constant))
         rows=self.db.execute("""SELECT g.scope,g.result,p.forecast FROM virtual_grips_v1 g
             LEFT JOIN virtual_predictions_v1 p ON p.episode=g.id
             WHERE g.session<>? ORDER BY g.id DESC LIMIT 128""",(spec.session,))
         blocked=set()
         for key,status,payload in rows:
-            if key in blocked or context(json.loads(key))!=target:
+            if key in blocked or context(json.loads(key, parse_constant=_reject_json_constant))!=target:
                 continue
             if status!='placed':
                 blocked.add(key)
             elif payload and len(payload)<=65536:
-                entry=json.loads(payload)
+                entry=json.loads(payload, parse_constant=_reject_json_constant)
                 if type(entry) is dict and type(entry.get('study')) is dict:
                     yield entry['study']
 

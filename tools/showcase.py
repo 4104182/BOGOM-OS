@@ -1,5 +1,9 @@
 """Экспорт публичных демонстраций для сайта. Используются только тестовые данные."""
 import json
+
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
 import struct
 import subprocess
 import sys
@@ -25,7 +29,7 @@ def sample(buf):
 
 
 def demo(script):
-    return json.loads(subprocess.check_output([sys.executable,'-B',root / script], cwd=tmp))
+    return json.loads(subprocess.check_output([sys.executable,'-B',root / script], cwd=tmp, timeout=60), parse_constant=_reject_json_constant)
 
 
 with tempfile.TemporaryDirectory() as tmp:

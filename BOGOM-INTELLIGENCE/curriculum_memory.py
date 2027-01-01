@@ -2,6 +2,10 @@
 """Один шаг за обращение. Журнал предложений и проверок отделён от первичных контактов."""
 from contextlib import closing
 import json
+
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
 from pathlib import Path
 import sqlite3
 
@@ -128,7 +132,7 @@ class Curriculum:
         index,parent,kind,checksum,payload=record
         if len(payload)>2000000 or digest([index,parent,kind,payload])!=checksum:
             raise ValueError('invalid goal record')
-        entry=json.loads(payload)
+        entry=json.loads(payload, parse_constant=_reject_json_constant)
         state=entry['state']
         if state['schema']!=SCHEMA or state['command_ready'] is not False:
             raise ValueError('invalid goal state')
@@ -187,7 +191,7 @@ class Curriculum:
             rows=None
             kind='survey'
         if allowed() and self.save(head,kind,new,rows):
-            return json.loads(encode(new))
+            return json.loads(encode(new), parse_constant=_reject_json_constant)
         return self.read()
 
     def audit(self):
@@ -213,4 +217,4 @@ class Curriculum:
                 if encode(state)!=encode(saved) or encode(rows)!=encode(measurements):
                     raise ValueError('learning replay mismatch')
                 head=index,checksum
-        return json.loads(encode(state))
+        return json.loads(encode(state), parse_constant=_reject_json_constant)

@@ -4,6 +4,10 @@ from contextlib import closing
 from functools import lru_cache
 from hashlib import sha256
 import json
+
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
 from pathlib import Path
 import sqlite3
 
@@ -27,12 +31,12 @@ def replay_contact(book,record,prior=None):
     verified=investigate(book,station_of(record['station']),record['seed'],reader,prior,record['method'],record.get('policy'))
     if encode(verified)!=encode(record):
         raise ValueError('knowledge replay mismatch')
-    return json.loads(encode(verified))
+    return json.loads(encode(verified), parse_constant=_reject_json_constant)
 
 
 @lru_cache(maxsize=3)
 def _load(payload):
-    return Knowledge(json.loads(payload))
+    return Knowledge(json.loads(payload, parse_constant=_reject_json_constant))
 
 
 class Inquiries:
@@ -80,7 +84,7 @@ class Inquiries:
                 'SELECT id,session,body,checksum,payload FROM contacts WHERE context=? AND id<=? ORDER BY id',(key,through)):
             if len(payload)>180000 or sha256(payload.encode()).hexdigest()!=checksum:
                 raise ValueError('changed contact evidence')
-            r=json.loads(payload)
+            r=json.loads(payload, parse_constant=_reject_json_constant)
             if (r['method']!='active' or r['session']!=session or r['body']!=body or
                     r['context']!=key or book.body!=body):
                 raise ValueError('misdirected contact')

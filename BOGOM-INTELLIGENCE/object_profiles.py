@@ -1,6 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Агрегаты подтверждённых виртуальных опытов для локального BOGOM INTELLIGENCE."""
 import json
+
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
 import os
 import re
 import tempfile
@@ -45,10 +49,10 @@ def summarize(rows):
             blocked.add(scope)
         if scope in blocked or not payload:
             continue
-        key=json.loads(scope)
+        key=json.loads(scope, parse_constant=_reject_json_constant)
         if key[8]!='fixture':
             continue
-        result=json.loads(payload)
+        result=json.loads(payload, parse_constant=_reject_json_constant)
         study=result.get('study')
         if not prior_for([study]) or not result.get('world',{}).get('confirmed_lift'):
             continue
@@ -87,7 +91,7 @@ def read(folder):
         return []
     if path.is_symlink() or not path.is_file() or path.stat().st_size>131072:
         raise ValueError('invalid profile file')
-    doc=json.loads(path.read_bytes())
+    doc=json.loads(path.read_bytes(), parse_constant=_reject_json_constant)
     if (type(doc) is not dict or doc.pop('digest',None)!=prior.digest(doc)
             or doc.get('schema')!=FORMAT or doc.get('rig')!=RIG or doc.get('source')!='virtual'
             or doc.get('command_ready') is not False or type(doc.get('objects')) is not list

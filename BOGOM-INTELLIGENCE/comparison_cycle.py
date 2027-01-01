@@ -2,6 +2,10 @@
 """Одна цель, сцена и история решений для нескольких виртуальных механизмов."""
 from contextlib import closing
 import json
+
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
 import secrets
 from pathlib import Path
 
@@ -126,7 +130,7 @@ class Comparison:
         if row is None:
             return None,None
         n,parent,seed,raw,key=row
-        event=json.loads(raw)
+        event=json.loads(raw, parse_constant=_reject_json_constant)
         retry=event.get('retry_of')
         if (event['series']!=n or event['schema'] not in (SCHEMA,execution.VERSION)
                 or self._freeze(event)!=event['forecast']
@@ -220,7 +224,7 @@ class Comparison:
             steps=probe_ledger.revision_steps(db,series,event['criterion'])
             for state in states:
                 for before in [*steps.get(state['revision'],()),None]:
-                    report=_evaluate(event,criterion,json.loads(encode(state)))
+                    report=_evaluate(event,criterion,json.loads(encode(state), parse_constant=_reject_json_constant))
                     reports.append(dict(probe_ledger.attach(db,event,key,report,before=before),
                                         historical=True))
             if event['schema']==SCHEMA:
@@ -306,7 +310,7 @@ class Comparison:
                    witnesses=execution.roots(self.witnesses,self.bench.channels),
                    preview=preview,fields=sorted(set.intersection(*(set(m) for m in models.values()))))
         event['probe_profile']=json.loads(encode(options(self.bench.plates,self.bench.channels,
-                                                      event['witnesses'],self.bench.probe_budget)))
+                                                      event['witnesses'],self.bench.probe_budget)), parse_constant=_reject_json_constant)
         event['probe_profile']['surface']=surface_trace.VERSION
         stamp=self._freeze(event)
         with recording() as endpoints:

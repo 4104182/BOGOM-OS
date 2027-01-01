@@ -3,6 +3,10 @@
 import argparse
 from contextlib import closing
 import json
+
+
+def _reject_json_constant(token):
+    raise ValueError(f"Invalid JSON constant: {token}")
 from pathlib import Path
 import secrets
 import socket
@@ -56,7 +60,7 @@ def run(body,pattern,method,with_archive=False):
         await_frame(lambda:bool(queue),.5)
         if len(queue)!=1:
             raise ValueError('ambiguous frame')
-        return json.loads(queue.pop().data)
+        return json.loads(queue.pop().data, parse_constant=_reject_json_constant)
 
     def sensor(request):
         packet=transmit(action,request,requests)
@@ -72,7 +76,7 @@ def run(body,pattern,method,with_archive=False):
         if with_archive:
             with closing(journal.connect()) as db:
                 payload=db.execute('SELECT payload FROM lessons WHERE body=?',(body,)).fetchone()[0]
-                result['archive']=json.loads(payload)
+                result['archive']=json.loads(payload, parse_constant=_reject_json_constant)
         for k,regime in enumerate(pattern):
             plant=ContactCell(body,381227,secrets.token_hex(10),noise=570+k,
                              regime=dict(A='normal',B='surface',C='third')[regime])
