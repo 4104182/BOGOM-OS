@@ -7,7 +7,7 @@ from pathlib import Path
 import sqlite3
 
 from curriculum_memory import Curriculum
-from experiment_memory import encode
+from experiment_memory import _ensure_private_file, encode
 from plan_evidence import digest
 from skill_bench import collect,demonstrate
 from skill_composition import (BATCH,acceptable,bind,compose,dependencies,identify,score)
@@ -148,8 +148,7 @@ class Horizon:
         if self.path.is_symlink() or self.path.parent.is_symlink():
             raise ValueError('invalid plan path')
         self.course=Curriculum(folder)
-        if not self.path.exists():
-            self.path.touch(mode=0o600,exist_ok=True)
+        _ensure_private_file(self.path,'invalid plan path')
         with closing(self.connect()) as db:
             db.execute('CREATE TABLE IF NOT EXISTS plans('
                        'id INTEGER PRIMARY KEY,parent TEXT NOT NULL,lesson INTEGER NOT NULL,'
