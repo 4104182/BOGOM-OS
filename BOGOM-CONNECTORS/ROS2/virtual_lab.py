@@ -5,8 +5,10 @@ import argparse
 import math
 import hashlib
 import json
+import os
 import secrets
 import socket
+import stat
 import struct
 import sys
 import time
@@ -150,8 +152,24 @@ def check_target(msg,session,seq,now):
 
 def load_object(path,x,y):
     # Наблюдение в координатах RGB-D без цветов. Смена вертикали Y на Z.
-    raw=Path(path).read_bytes()
-    if not 128*12<=len(raw)<=65536*12:raise ValueError('input size')
+    max_bytes=65536*12
+    fd=os.open(
+        path,
+        os.O_RDONLY
+        | getattr(os,'O_NOFOLLOW',0)
+        | getattr(os,'O_NONBLOCK',0)
+        | getattr(os,'O_CLOEXEC',0),
+    )
+    try:
+        stream=os.fdopen(fd,'rb')
+    except BaseException:
+        os.close(fd)
+        raise
+    with stream:
+        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+            raise ValueError('input type')
+        raw=stream.read(max_bytes+1)
+    if not 128*12<=len(raw)<=max_bytes:raise ValueError('input size')
     pts=list(struct.iter_unpack('<fff',raw))
     extent=bounds(pts)
     mid=[(a+b)/2 for a,b in extent]
