@@ -11,7 +11,7 @@ import sqlite3
 
 from causal_study import OUTPUTS
 from curriculum import rank,judge,models,SCHEMA,MAX_GOALS
-from experiment_memory import encode
+from experiment_memory import _ensure_private_file, encode
 from inquiry_fixture import examples
 from inquiry_memory import Inquiries
 from learning_bench import survey,exam
@@ -117,8 +117,7 @@ class Curriculum:
         if self.path.parent.is_symlink() or self.path.is_symlink():
             raise ValueError('invalid goal path')
         self.path.parent.mkdir(parents=True,mode=0o700,exist_ok=True)
-        if not self.path.exists():
-            self.path.touch(mode=0o600,exist_ok=True)
+        _ensure_private_file(self.path,'invalid goal path')
         with closing(self.connect()) as db:
             db.execute('CREATE TABLE IF NOT EXISTS steps('
                        'id INTEGER PRIMARY KEY, parent TEXT NOT NULL, kind TEXT NOT NULL, '
