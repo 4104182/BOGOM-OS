@@ -11,7 +11,7 @@ import sqlite3
 
 from causal_study import Station
 from contact_transfer import Transfer, Packet, observation, previous
-from experiment_memory import Experiments, encode
+from experiment_memory import Experiments, _ensure_private_file, encode
 from physical_concepts import Concepts, digest
 
 
@@ -36,9 +36,9 @@ class Library:
     def __init__(self,folder):
         self.legacy = Experiments(folder)
         self.path = Path(folder)/'concepts-v1.sqlite3'
-        if self.path.is_symlink():
+        if self.path.parent.is_symlink() or self.path.is_symlink():
             raise ValueError('invalid concept storage')
-        self.path.touch(mode=0o600,exist_ok=True)
+        _ensure_private_file(self.path,'invalid concept storage')
         with closing(self.connect()) as db:
             db.executescript('''CREATE TABLE IF NOT EXISTS batches(
                 id INTEGER PRIMARY KEY, horizon INTEGER NOT NULL, vocabulary TEXT NOT NULL);

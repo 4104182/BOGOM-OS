@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import sqlite3
 
-from experiment_memory import encode
+from experiment_memory import _ensure_private_file, encode
 from world_model import Scope,Reading,SCHEMA
 from plan_evidence import rows
 from world_session import Session,LIMIT
@@ -72,7 +72,7 @@ class Worlds:
         if folder.is_symlink() or self.path.is_symlink():
             raise ValueError('invalid world storage')
         folder.mkdir(parents=True,mode=0o700,exist_ok=True)
-        self.path.touch(mode=0o600,exist_ok=True)
+        _ensure_private_file(self.path,'invalid world storage')
         with closing(self.connect()) as db:
             db.executescript('''CREATE TABLE IF NOT EXISTS runs(
                 id INTEGER PRIMARY KEY, scope TEXT NOT NULL, session TEXT UNIQUE NOT NULL,

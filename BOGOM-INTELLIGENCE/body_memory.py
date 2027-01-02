@@ -7,7 +7,7 @@ import json
 import sqlite3
 
 from body_discovery import Bench,Probe,Feedback,SCHEMA,investigate
-from experiment_memory import encode
+from experiment_memory import _ensure_private_file, encode
 
 
 def _reject_json_constant(token):
@@ -55,7 +55,7 @@ class BodyJournal:
         if folder.is_symlink() or self.path.is_symlink():
             raise ValueError('unsafe body journal')
         folder.mkdir(parents=True,mode=0o700,exist_ok=True)
-        self.path.touch(mode=0o600,exist_ok=True)
+        _ensure_private_file(self.path,'unsafe body journal')
         with closing(self.connect()) as db:
             db.executescript('''CREATE TABLE IF NOT EXISTS episodes(
                 id INTEGER PRIMARY KEY, scope TEXT NOT NULL, session TEXT UNIQUE NOT NULL,
