@@ -1,6 +1,9 @@
 """Fixed synthetic commands for a trusted launcher on inherited local pipes."""
 from dataclasses import asdict
+import errno
+import os
 from pathlib import Path
+import stat
 
 from body_adapt_demo import BodyAdaptFixture, FixtureSessionRead
 from body_diaries import AVATAR, BODY_SCHEMA, NEW, OLD, BodyDiaries
@@ -20,7 +23,25 @@ class BodyLocalPilot:
         path = Path(state_dir) / "body-pilot.sqlite3"
         inspect_store(path, BODY_SCHEMA)
         self._store = BodyDiaries(path)
-        path.chmod(0o600)
+        try:
+            fd = os.open(
+                path,
+                os.O_RDONLY
+                | getattr(os, "O_NOFOLLOW", 0)
+                | getattr(os, "O_NONBLOCK", 0)
+                | getattr(os, "O_CLOEXEC", 0),
+            )
+        except OSError as exc:
+            if exc.errno == errno.ELOOP:
+                raise ValueError("unsafe_body_pilot_path") from exc
+            raise
+        try:
+            if not stat.S_ISREG(os.fstat(fd).st_mode):
+                raise ValueError("unsafe_body_pilot_path")
+            if hasattr(os, "fchmod"):
+                os.fchmod(fd, 0o600)
+        finally:
+            os.close(fd)
         self._adapt = BodyAdaptFixture(self._store, recipe_directory=path.parent)
         self._grant = ()
         self._source = frame_source

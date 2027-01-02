@@ -1,10 +1,12 @@
 """One local object passport on a trusted launcher's private, one-shot pipe."""
+import errno
 import json
 import os
 from pathlib import Path
 import re
 import select
 import sqlite3
+import stat
 import time
 
 from body_diaries import Body, BodyDiaries, BODY_SCHEMA
@@ -131,7 +133,25 @@ class ObjectMount:
         try:
             inspect_store(path, BODY_SCHEMA)
             db = BodyDiaries(path)
-            path.chmod(0o600)
+            try:
+                fd = os.open(
+                    path,
+                    os.O_RDONLY
+                    | getattr(os, "O_NOFOLLOW", 0)
+                    | getattr(os, "O_NONBLOCK", 0)
+                    | getattr(os, "O_CLOEXEC", 0),
+                )
+            except OSError as exc:
+                if exc.errno == errno.ELOOP:
+                    raise ValueError("unsafe_diary_path") from exc
+                raise
+            try:
+                if not stat.S_ISREG(os.fstat(fd).st_mode):
+                    raise ValueError("unsafe_diary_path")
+                if hasattr(os, "fchmod"):
+                    os.fchmod(fd, 0o600)
+            finally:
+                os.close(fd)
             previous = db.active_snapshot()
             session = db.enter(body, expected=previous["session"] if previous else 0,
                                tick=db.latest_fixture_tick() + 1)
