@@ -113,3 +113,13 @@ class ObjectTests(unittest.TestCase):
         self.assertEqual(history.cautious_step(other,.00015),(.000075,0))
         with self.assertRaises(ValueError):
             history.record(replace(other,session='session-3'),'placed',.8,.0006,600.)
+
+    def test_init_closes_sqlite_connection_on_error(self):
+        from unittest import mock
+
+        fake_db = mock.MagicMock()
+        fake_db.executescript.side_effect = sqlite3.DatabaseError('corrupt')
+        with mock.patch('object_memory.sqlite3.connect', return_value=fake_db):
+            with self.assertRaises(sqlite3.DatabaseError):
+                ObjectHistory(':memory:')
+        fake_db.close.assert_called_once()

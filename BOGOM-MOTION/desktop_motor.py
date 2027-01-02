@@ -57,6 +57,9 @@ class MotorMemory:
             self.db.execute('CREATE TABLE IF NOT EXISTS virtual_settings (id INTEGER PRIMARY KEY, enabled INTEGER)')
             self.db.execute('CREATE TABLE IF NOT EXISTS virtual_v1 (id TEXT PRIMARY KEY, updated INTEGER, frames INTEGER, model TEXT)')
         except (sqlite3.Error,OSError):
+            if self.db is not None:
+                self.db.close()
+                self.db=None
             self.error=True
 
     def learning(self,value=None):
