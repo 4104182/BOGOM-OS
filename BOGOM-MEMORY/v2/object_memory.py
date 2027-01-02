@@ -113,18 +113,22 @@ class ObjectHistory:
     """Локальный журнал виртуальных контактов, отдельный от параметров модели."""
     def __init__(self, path=':memory:'):
         self.db = sqlite3.connect(path)
-        self.db.executescript("""
-            CREATE TABLE IF NOT EXISTS virtual_grips_v1 (
-                id INTEGER PRIMARY KEY, scope TEXT NOT NULL, session TEXT NOT NULL,
-                track TEXT NOT NULL, revision INTEGER NOT NULL, created_ns INTEGER NOT NULL,
-                position TEXT NOT NULL, size TEXT NOT NULL, match_distance REAL NOT NULL,
-                margin REAL NOT NULL, result TEXT NOT NULL, peak_n REAL NOT NULL,
-                compression_m REAL NOT NULL, slope_n_m REAL, UNIQUE(session,track,revision));
-            CREATE TABLE IF NOT EXISTS virtual_predictions_v1 (
-                episode INTEGER PRIMARY KEY REFERENCES virtual_grips_v1(id),
-                forecast TEXT NOT NULL);
-            CREATE INDEX IF NOT EXISTS grip_context_v1 ON virtual_grips_v1(scope,id);
-        """)
+        try:
+            self.db.executescript("""
+                CREATE TABLE IF NOT EXISTS virtual_grips_v1 (
+                    id INTEGER PRIMARY KEY, scope TEXT NOT NULL, session TEXT NOT NULL,
+                    track TEXT NOT NULL, revision INTEGER NOT NULL, created_ns INTEGER NOT NULL,
+                    position TEXT NOT NULL, size TEXT NOT NULL, match_distance REAL NOT NULL,
+                    margin REAL NOT NULL, result TEXT NOT NULL, peak_n REAL NOT NULL,
+                    compression_m REAL NOT NULL, slope_n_m REAL, UNIQUE(session,track,revision));
+                CREATE TABLE IF NOT EXISTS virtual_predictions_v1 (
+                    episode INTEGER PRIMARY KEY REFERENCES virtual_grips_v1(id),
+                    forecast TEXT NOT NULL);
+                CREATE INDEX IF NOT EXISTS grip_context_v1 ON virtual_grips_v1(scope,id);
+            """)
+        except BaseException:
+            self.db.close()
+            raise
 
     def close(self):
         self.db.close()
