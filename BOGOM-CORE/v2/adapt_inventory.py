@@ -1,5 +1,6 @@
 """Passive startup inventory. Evidence only; no provider activation or device IO."""
 from dataclasses import dataclass
+import os
 import platform
 from pathlib import Path
 import re
@@ -74,7 +75,21 @@ def _device_count(folder, pattern):
 def _tcp_listener_count(path):
     # This is the kernel's already-visible table, not a scan or connection test.
     try:
-        with path.open("rb") as stream:
+        fd = os.open(
+            path,
+            os.O_RDONLY
+            | getattr(os, "O_NOFOLLOW", 0)
+            | getattr(os, "O_NONBLOCK", 0)
+            | getattr(os, "O_CLOEXEC", 0),
+        )
+        try:
+            stream = os.fdopen(fd, "rb")
+        except BaseException:
+            os.close(fd)
+            raise
+        with stream:
+            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                return None
             header=stream.readline(MAX_LINE+1)
             if not header or len(header)>MAX_LINE:
                 return None
