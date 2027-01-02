@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Локальная сборка программ геометрии. Ввод не исполняется."""
-import re,math,random,json,hashlib
+import errno,re,math,random,json,hashlib,os,stat
 
 
 def _reject_json_constant(token):
@@ -227,11 +227,51 @@ def named(folder,name):
 def remember(folder,name,program):
     if not name or len(name)>60 or not program:raise ValueError('Укажите короткое имя.')
     f=named(folder,name)
+    if f.parent.is_symlink():
+        raise ValueError('Недопустимый каталог.')
     f.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
-    with f.open('x') as out:out.write(program)
+    fd=os.open(
+        f,
+        os.O_WRONLY
+        | os.O_CREAT
+        | os.O_EXCL
+        | getattr(os,'O_NOFOLLOW',0)
+        | getattr(os,'O_NONBLOCK',0)
+        | getattr(os,'O_CLOEXEC',0),
+        0o600,
+    )
+    try:
+        out=os.fdopen(fd,'w',encoding='utf-8')
+    except BaseException:
+        os.close(fd)
+        raise
+    with out:
+        if hasattr(os,'fchmod'):
+            os.fchmod(out.fileno(),0o600)
+        out.write(program)
 
 def load_name(p):
-    with p.open('rb') as f:raw=f.read(20001)
+    try:
+        fd=os.open(
+            p,
+            os.O_RDONLY
+            | getattr(os,'O_NOFOLLOW',0)
+            | getattr(os,'O_NONBLOCK',0)
+            | getattr(os,'O_CLOEXEC',0),
+        )
+    except OSError as exc:
+        if exc.errno==errno.ELOOP:
+            raise ValueError('Локальная форма повреждена.') from None
+        raise
+    try:
+        f=os.fdopen(fd,'rb')
+    except BaseException:
+        os.close(fd)
+        raise
+    with f:
+        if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
+            raise ValueError('Локальная форма повреждена.')
+        raw=f.read(20001)
     try:
         doc=json.loads(raw, parse_constant=_reject_json_constant)
         if len(raw)>20000 or type(doc['seed']) is not int or not 1<=len(doc['parts'])<=96:raise ValueError()

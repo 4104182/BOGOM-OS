@@ -4,8 +4,10 @@ from dataclasses import asdict
 from pathlib import Path
 import argparse
 import json
+import os
 import secrets
 import socket
+import stat
 import struct
 import sys
 import time
@@ -39,6 +41,27 @@ def metric_points(data):
     return [(scale*a,-scale*c,scale*(b-floor)) for a,b,c in raw]
 
 
+def load_points(path='object.xyz'):
+    max_bytes=65536*12
+    fd=os.open(
+        path,
+        os.O_RDONLY
+        | getattr(os,'O_NOFOLLOW',0)
+        | getattr(os,'O_NONBLOCK',0)
+        | getattr(os,'O_CLOEXEC',0),
+    )
+    try:
+        stream=os.fdopen(fd,'rb')
+    except BaseException:
+        os.close(fd)
+        raise
+    with stream:
+        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+            raise ValueError('bad scan')
+        data=stream.read(max_bytes+1)
+    return metric_points(data)
+
+
 def run(args):
     if {name for _,name in socket.if_nameindex()}!={'lo'} or not Path('/.dockerenv').exists():
         raise SystemExit('Use the isolated container without networking.')
@@ -46,7 +69,7 @@ def run(args):
     from rclpy.executors import SingleThreadedExecutor
     from std_msgs.msg import String
     from sensor_msgs.msg import PointCloud2,PointField
-    points=metric_points(Path('object.xyz').read_bytes())
+    points=load_points('object.xyz')
     db=Experiments(Path('practice'))
     session=secrets.token_hex(10)
     rclpy.init(args=[])
