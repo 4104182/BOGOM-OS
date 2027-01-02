@@ -2,19 +2,43 @@
 import ctypes
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
+import stat
 import sys
 
 
 LIMIT = 512
 
 
+def _read_bounded(path, limit):
+    fd = os.open(
+        path,
+        os.O_RDONLY
+        | getattr(os, "O_NOFOLLOW", 0)
+        | getattr(os, "O_NONBLOCK", 0)
+        | getattr(os, "O_CLOEXEC", 0),
+    )
+    try:
+        stream = os.fdopen(fd, "rb")
+    except BaseException:
+        os.close(fd)
+        raise
+    with stream:
+        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+            raise ValueError("unexpected topology file")
+        data = stream.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError("topology file too large")
+    return data
+
+
 def _linux_usb(root):
     rows = []
     for port in root.iterdir():
         if re.fullmatch(r"[0-9]+-[0-9]+(?:\.[0-9]+)*", port.name):
-            number = (port / "devnum").read_text(encoding="ascii").strip()
+            number = _read_bounded(port / "devnum", 64).decode("ascii").strip()
             if not number.isdecimal() or len(rows) >= LIMIT:
                 raise ValueError("unavailable USB inventory")
             rows.append((port.name, number))
@@ -26,14 +50,13 @@ def _linux_displays(root):
     for connector in root.iterdir():
         if not re.fullmatch(r"card[0-9]+-.+", connector.name):
             continue
-        state = (connector / "status").read_text(encoding="ascii").strip()
+        state = _read_bounded(connector / "status", 64).decode("ascii").strip()
         if state not in {"connected", "disconnected"} or len(rows) >= LIMIT:
             raise ValueError("unknown connector status")
         if state == "connected":
             # EDID может отсутствовать. Серийные номера в отчёт не передаются.
             try:
-                with (connector / "edid").open("rb") as stream:
-                    edid = stream.read(4096)
+                edid = _read_bounded(connector / "edid", 4096)
             except FileNotFoundError:
                 edid = b""
             rows.append((connector.name, hashlib.sha256(edid).hexdigest()))
