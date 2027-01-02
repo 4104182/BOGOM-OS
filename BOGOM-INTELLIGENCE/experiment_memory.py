@@ -1,14 +1,42 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """История локальных опытов. Прежняя связь может изменить порядок проверок, но не вывод."""
+import errno
 import json
+import os
 from pathlib import Path
 import sqlite3
+import stat
 
 from causal_study import Experiment, Station, Measurement, SCHEMA, FACTORS, OUTPUTS, RESOLUTION
 
 
 def _reject_json_constant(token):
     raise ValueError(f"Invalid JSON constant: {token}")
+
+
+def _ensure_private_file(path, message='invalid storage path'):
+    try:
+        fd = os.open(
+            path,
+            os.O_CREAT
+            | os.O_RDWR
+            | getattr(os, 'O_NOFOLLOW', 0)
+            | getattr(os, 'O_NONBLOCK', 0)
+            | getattr(os, 'O_CLOEXEC', 0),
+            0o600,
+        )
+    except OSError as exc:
+        if exc.errno == errno.ELOOP:
+            raise ValueError(message) from exc
+        raise
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            raise ValueError(message)
+        if hasattr(os, 'fchmod') and stat.S_IMODE(st.st_mode) != 0o600:
+            os.fchmod(fd, 0o600)
+    finally:
+        os.close(fd)
 
 
 def encode(data):
@@ -51,11 +79,11 @@ def priority(record):
 class Experiments:
     def __init__(self,folder):
         folder=Path(folder)
-        folder.mkdir(parents=True,exist_ok=True,mode=0o700)
         path=folder/'experiments-v1.sqlite3'
         if folder.is_symlink() or path.is_symlink():
             raise ValueError('invalid experiment storage')
-        path.touch(exist_ok=True,mode=0o600)
+        folder.mkdir(parents=True,exist_ok=True,mode=0o700)
+        _ensure_private_file(path,'invalid experiment storage')
         self.path=path
         db=self.connect()
         try:
