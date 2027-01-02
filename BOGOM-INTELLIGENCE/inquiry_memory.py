@@ -12,7 +12,7 @@ from pathlib import Path
 import sqlite3
 
 from contact_inquiry import Knowledge,advance,calibrate,context,investigate,station_of
-from experiment_memory import encode
+from experiment_memory import _ensure_private_file, encode
 from plan_evidence import digest
 
 
@@ -46,7 +46,7 @@ class Inquiries:
         if folder.is_symlink() or self.path.is_symlink():
             raise ValueError('invalid knowledge path')
         folder.mkdir(parents=True,mode=0o700,exist_ok=True)
-        self.path.touch(mode=0o600,exist_ok=True)
+        _ensure_private_file(self.path,'invalid knowledge path')
         with closing(self.connect()) as db:
             db.executescript('''CREATE TABLE IF NOT EXISTS lessons(
                 body TEXT PRIMARY KEY, checksum TEXT UNIQUE NOT NULL, payload TEXT NOT NULL);
