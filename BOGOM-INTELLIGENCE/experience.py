@@ -14,6 +14,8 @@ FILES=("intelligence/experience-v1.sqlite3","motion/own-v1.sqlite3","motion/expe
 
 def snapshot(desktop,backups):
     desktop,backups=Path(desktop),Path(backups)
+    if desktop.is_symlink() or backups.is_symlink():
+        raise ValueError("Недопустимая ссылка на каталог опыта")
     backups.mkdir(mode=0o700,parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=backups) as tmp:
         stage=Path(tmp)/"data"
@@ -21,7 +23,8 @@ def snapshot(desktop,backups):
         hashes={}
         for rel in FILES:
             source=desktop/rel
-            if source.is_symlink():raise ValueError("Недопустимая ссылка на опыт")
+            if source.parent.is_symlink() or source.is_symlink():
+                raise ValueError("Недопустимая ссылка на опыт")
             if not source.exists():continue
             dest=stage/rel
             dest.parent.mkdir(mode=0o700,exist_ok=True)
