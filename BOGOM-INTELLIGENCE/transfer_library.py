@@ -9,7 +9,7 @@ def _reject_json_constant(token):
 from pathlib import Path
 import sqlite3
 
-from experiment_memory import encode
+from experiment_memory import _ensure_private_file, encode
 from plan_evidence import digest
 from portable_policy import calibrate,confirmed,grade,learn,predict,rank,require,split_keys
 
@@ -169,8 +169,7 @@ class Transfer:
     def __init__(self,folder):
         self.path=Path(folder)/FILE
         require(not self.path.parent.is_symlink() and not self.path.is_symlink(),'invalid journal path')
-        if not self.path.exists():
-            self.path.touch(mode=0o600,exist_ok=True)
+        _ensure_private_file(self.path,'invalid journal path')
         with closing(self.connect()) as db:
             db.execute('CREATE TABLE IF NOT EXISTS transfers('
                        'id INTEGER PRIMARY KEY,parent TEXT,kind TEXT,input TEXT,result TEXT,checksum TEXT)')
