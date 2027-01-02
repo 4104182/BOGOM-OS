@@ -1,7 +1,9 @@
 """Команды рабочего стола. Входом служат только слова пользователя."""
 from datetime import datetime, timezone
+import os
 from pathlib import Path
 import json
+import stat
 
 
 def _reject_json_constant(token):
@@ -37,16 +39,38 @@ def target(text):
         return None
     return obj
 
+_MAX_STATUS_BYTES = 2048
+
 def status():
     try:
         p = Path.home()/"Library/Application Support/BOGOM/CORE-v2/health/panel-status.json"
-        data = json.loads(p.read_bytes(), parse_constant=_reject_json_constant)
+        if p.parent.is_symlink():
+            raise ValueError("unsafe_status_dir")
+        fd = os.open(
+            p,
+            os.O_RDONLY
+            | getattr(os, "O_NOFOLLOW", 0)
+            | getattr(os, "O_NONBLOCK", 0)
+            | getattr(os, "O_CLOEXEC", 0),
+        )
+        try:
+            stream = os.fdopen(fd, "rb")
+        except BaseException:
+            os.close(fd)
+            raise
+        with stream:
+            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                raise ValueError("invalid_status_file")
+            raw = stream.read(_MAX_STATUS_BYTES + 1)
+        if len(raw) > _MAX_STATUS_BYTES:
+            raise ValueError("status_size_limit")
+        data = json.loads(raw, parse_constant=_reject_json_constant)
         age = (datetime.now(timezone.utc) - datetime.fromisoformat(data["observed_at"])).total_seconds()
         if data["schema"] == "bogom.core.panel-status/v1" and 0 <= age < 60:
             if data["state"] == "ready":
                 return f'Ядро работает. Задач в очереди — {int(data["queue"])}. Оболочка работает без SOUL.'
             return "Фоновое ядро пока не готово."
-    except (OSError, KeyError, TypeError, ValueError):
+    except (OSError, KeyError, TypeError, ValueError, RecursionError):
         pass
     return "Нет свежего отчёта от службы ядра. Рабочий стол доступен."
 

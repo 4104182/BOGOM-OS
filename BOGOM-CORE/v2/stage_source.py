@@ -4,6 +4,7 @@ import hashlib
 import hmac
 from io import BytesIO
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -27,7 +28,21 @@ EXTENSIONS = {".py", ".md", ".txt", ".json", ".yaml", ".yml", ".sh", ".toml", ".
 
 
 def _bounded(path, limit):
-    with path.open("rb") as f:
+    fd = os.open(
+        path,
+        os.O_RDONLY
+        | getattr(os, "O_NOFOLLOW", 0)
+        | getattr(os, "O_NONBLOCK", 0)
+        | getattr(os, "O_CLOEXEC", 0),
+    )
+    try:
+        f = os.fdopen(fd, "rb")
+    except BaseException:
+        os.close(fd)
+        raise
+    with f:
+        if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
+            raise ValueError(f"{path.name}: not a regular file")
         data = f.read(limit + 1)
     if len(data) > limit:
         raise ValueError(f"{path.name}: size limit exceeded")
