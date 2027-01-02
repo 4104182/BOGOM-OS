@@ -7,8 +7,11 @@ import json
 
 def _reject_json_constant(token):
     raise ValueError(f"Invalid JSON constant: {token}")
+import errno
+import os
 from pathlib import Path
 import sqlite3
+import stat
 import tempfile
 
 
@@ -35,6 +38,36 @@ class Body:
     capabilities: tuple[str, ...]
 
 
+def _ensure_private_sqlite(path):
+    if str(path) == ":memory:":
+        return
+    p = Path(path)
+    if p.is_symlink() or p.parent.is_symlink():
+        raise ValueError("unsafe diary path")
+    try:
+        fd = os.open(
+            p,
+            os.O_CREAT
+            | os.O_RDWR
+            | getattr(os, "O_NOFOLLOW", 0)
+            | getattr(os, "O_NONBLOCK", 0)
+            | getattr(os, "O_CLOEXEC", 0),
+            0o600,
+        )
+    except OSError as exc:
+        if exc.errno == errno.ELOOP:
+            raise ValueError("unsafe diary path") from exc
+        raise
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            raise ValueError("unsafe diary path")
+        if hasattr(os, "fchmod") and stat.S_IMODE(st.st_mode) != 0o600:
+            os.fchmod(fd, 0o600)
+    finally:
+        os.close(fd)
+
+
 class BodyDiaries:
     """One trusted local fixture coordinator; epoch numbers are not credentials."""
 
@@ -46,6 +79,7 @@ class BodyDiaries:
 
     @contextmanager
     def _db(self, *, write=False):
+        _ensure_private_sqlite(self._path)
         with closing(sqlite3.connect(self._path)) as db:
             db.row_factory = sqlite3.Row
             db.execute("PRAGMA foreign_keys = ON")

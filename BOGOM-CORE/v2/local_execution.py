@@ -2,8 +2,12 @@
 from contextlib import closing
 from dataclasses import dataclass
 import hashlib
+import errno
 import json
+import os
+from pathlib import Path
 import sqlite3
+import stat
 
 from dispatcher import AcceptedRequest, DispatchError, LocalContext, dispatch
 
@@ -35,6 +39,36 @@ class Receipt:
     replayed: bool = False
 
 
+def _ensure_private_sqlite(path):
+    if str(path) == ":memory:":
+        return
+    p = Path(path)
+    if p.is_symlink() or p.parent.is_symlink():
+        raise ValueError("unsafe operation journal path")
+    try:
+        fd = os.open(
+            p,
+            os.O_CREAT
+            | os.O_RDWR
+            | getattr(os, "O_NOFOLLOW", 0)
+            | getattr(os, "O_NONBLOCK", 0)
+            | getattr(os, "O_CLOEXEC", 0),
+            0o600,
+        )
+    except OSError as exc:
+        if exc.errno == errno.ELOOP:
+            raise ValueError("unsafe operation journal path") from exc
+        raise
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            raise ValueError("unsafe operation journal path")
+        if hasattr(os, "fchmod") and stat.S_IMODE(st.st_mode) != 0o600:
+            os.fchmod(fd, 0o600)
+    finally:
+        os.close(fd)
+
+
 class OperationJournal:
     """A trusted, private SQLite database. Only one execution owns a reservation.
 
@@ -49,6 +83,7 @@ class OperationJournal:
             db.execute(OPERATION_SCHEMA[0])
 
     def _connect(self):
+        _ensure_private_sqlite(self._path)
         db = sqlite3.connect(self._path, timeout=5)
         try:
             db.execute("PRAGMA synchronous=FULL")
