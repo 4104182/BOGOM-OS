@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import sqlite3
 
-from experiment_memory import encode
+from experiment_memory import _ensure_private_file, encode
 from long_term import Horizon,identity
 from plan_evidence import digest
 from skill_composition import LIMIT,bind
@@ -163,8 +163,7 @@ class Skills:
         if self.path.is_symlink() or self.path.parent.is_symlink():
             raise ValueError('invalid skill path')
         self.horizon=Horizon(folder)
-        if not self.path.exists():
-            self.path.touch(mode=0o600,exist_ok=True)
+        _ensure_private_file(self.path,'invalid skill path')
         with closing(self.connect()) as db:
             db.execute('CREATE TABLE IF NOT EXISTS skills('
                        'id INTEGER PRIMARY KEY,parent TEXT NOT NULL,plan INTEGER NOT NULL,'
