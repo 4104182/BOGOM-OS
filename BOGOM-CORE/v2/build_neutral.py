@@ -40,7 +40,16 @@ def _read_source(name):
                 or info.st_ctime_ns != expected.st_ctime_ns):
             raise ValueError(f"Недопустимый исходник {name}")
     check(expected)
-    with path.open("rb") as source:
+    fd = os.open(
+        path,
+        os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_CLOEXEC", 0),
+    )
+    try:
+        source = os.fdopen(fd, "rb")
+    except BaseException:
+        os.close(fd)
+        raise
+    with source:
         check(os.fstat(source.fileno()))
         data = source.read()
         check(os.fstat(source.fileno()))
