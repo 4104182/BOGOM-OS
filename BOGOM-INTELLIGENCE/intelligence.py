@@ -465,11 +465,35 @@ class Intelligence:
                     streams={k:v.status() for k,v in self.current.items()})
 
     def publish(self):
+        target=self.folder/"status.json"
+        if self.folder.is_symlink() or target.is_symlink():
+            raise ValueError("symlink")
         tmp=self.folder/f".status-{self.pid}"
-        with open(tmp,"w",encoding="utf-8") as f:
-            json.dump(self.summary(),f,ensure_ascii=False, allow_nan=False)
-        os.chmod(tmp,0o600)
-        os.replace(tmp,self.folder/"status.json")
+        fd=None
+        created=False
+        try:
+            fd=os.open(tmp,os.O_WRONLY|os.O_CREAT|os.O_TRUNC|getattr(os,"O_NOFOLLOW",0)|getattr(os,"O_NONBLOCK",0)|getattr(os,"O_CLOEXEC",0),0o600)
+            created=True
+            try:
+                f=os.fdopen(fd,"w",encoding="utf-8")
+            except BaseException:
+                os.close(fd)
+                fd=None
+                raise
+            fd=None
+            with f:
+                json.dump(self.summary(),f,ensure_ascii=False, allow_nan=False)
+            os.chmod(tmp,0o600)
+            os.replace(tmp,target)
+            created=False
+        finally:
+            if fd is not None:
+                os.close(fd)
+            if created:
+                try:
+                    tmp.unlink(missing_ok=True)
+                except OSError:
+                    pass
 
     def close(self):
         self.goals.close()
