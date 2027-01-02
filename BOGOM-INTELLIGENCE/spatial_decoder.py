@@ -1,10 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Декодирование кода формы в непрерывное 3D-поле. Веса передаёт локальный пакет."""
 import base64
+import errno
 import functools
 import json
 import math
+import os
 import re
+import stat
 import struct
 import zlib
 from pathlib import Path
@@ -40,7 +43,26 @@ def token_name(name):
 
 class Decoder:
     def __init__(self, path):
-        with Path(path).open("rb") as stream:
+        try:
+            fd = os.open(
+                Path(path),
+                os.O_RDONLY
+                | getattr(os, "O_NOFOLLOW", 0)
+                | getattr(os, "O_NONBLOCK", 0)
+                | getattr(os, "O_CLOEXEC", 0),
+            )
+        except OSError as exc:
+            if exc.errno == errno.ELOOP:
+                raise ValueError("invalid model file") from exc
+            raise
+        try:
+            stream = os.fdopen(fd, "rb")
+        except BaseException:
+            os.close(fd)
+            raise
+        with stream:
+            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                raise ValueError("invalid model file")
             raw = stream.read(8_000_001)
         if len(raw)>8_000_000:
             raise ValueError("model size")
