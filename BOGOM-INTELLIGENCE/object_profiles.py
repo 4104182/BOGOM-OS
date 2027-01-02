@@ -68,7 +68,7 @@ def summarize(rows):
 
 def save(folder,profiles):
     folder=Path(folder)
-    if folder.is_symlink() or len(profiles)>64:
+    if folder.is_symlink() or (folder/NAME).is_symlink() or len(profiles)>64:
         raise ValueError('invalid profile location')
     folder.mkdir(exist_ok=True,parents=True,mode=0o700)
     doc=dict(schema=FORMAT,rig=RIG,source='virtual',command_ready=False,
@@ -85,16 +85,23 @@ def save(folder,profiles):
             json.dump(doc,stream,allow_nan=False)
             stream.flush()
             os.fsync(stream.fileno())
+        if (folder/NAME).is_symlink():
+            raise ValueError('invalid profile file')
         os.replace(name,folder/NAME)
     finally:
         Path(name).unlink(missing_ok=True)
 
 
 def read(folder):
-    path=Path(folder)/NAME
+    folder=Path(folder)
+    if folder.is_symlink():
+        raise ValueError('invalid profile location')
+    path=folder/NAME
+    if path.is_symlink():
+        raise ValueError('invalid profile file')
     if not path.exists():
         return []
-    if path.is_symlink() or not path.is_file() or path.stat().st_size>131072:
+    if not path.is_file() or path.stat().st_size>131072:
         raise ValueError('invalid profile file')
     doc=json.loads(path.read_bytes(), parse_constant=_reject_json_constant)
     if (type(doc) is not dict or doc.pop('digest',None)!=prior.digest(doc)
