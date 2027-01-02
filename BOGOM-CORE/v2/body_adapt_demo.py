@@ -76,9 +76,13 @@ class BodyAdaptFixture:
                 out.flush()
                 os.fsync(out.fileno())
             os.replace(tmp, path)
+            tmp = None
         finally:
             if tmp is not None:
-                tmp.unlink(missing_ok=True)
+                try:
+                    tmp.unlink(missing_ok=True)
+                except OSError:
+                    pass
 
     def _active(self, expected, now):
         active = self._diaries.active_snapshot()
