@@ -100,6 +100,9 @@ def digest(obj):
 
 
 def read_state(path, task):
+    path = Path(path)
+    if path.parent.is_symlink() or path.is_symlink():
+        raise ValueError("Отказ работы с символической ссылкой")
     if not path.exists():
         return None
     if path.stat().st_size > 32768:
@@ -119,6 +122,9 @@ def read_state(path, task):
 
 
 def write_state(path, state):
+    path = Path(path)
+    if path.parent.is_symlink() or path.is_symlink():
+        raise ValueError("Отказ работы с символической ссылкой")
     path.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=path.parent)
     try:
@@ -131,6 +137,8 @@ def write_state(path, state):
             json.dump(dict(state,checksum=digest(state)),file,allow_nan=False,sort_keys=True)
             file.flush()
             os.fsync(file.fileno())
+        if path.is_symlink():
+            raise ValueError("Отказ работы с символической ссылкой")
         os.replace(tmp,path)
     finally:
         Path(tmp).unlink(missing_ok=True)
