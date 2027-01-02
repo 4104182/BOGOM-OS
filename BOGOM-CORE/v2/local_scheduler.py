@@ -1,3 +1,6 @@
+import errno
+import os
+import stat
 """Persistent single-worker scheduling of local, inert job identifiers.
 
 The scheduler does not execute or authorize actions. Its methods are for a
@@ -66,6 +69,36 @@ class Reservation:
     units: int
 
 
+def _ensure_private_sqlite(path):
+    if str(path) == ":memory:":
+        return
+    p = Path(path)
+    if p.is_symlink() or p.parent.is_symlink():
+        raise ValueError("unsafe scheduler path")
+    try:
+        fd = os.open(
+            p,
+            os.O_CREAT
+            | os.O_RDWR
+            | getattr(os, "O_NOFOLLOW", 0)
+            | getattr(os, "O_NONBLOCK", 0)
+            | getattr(os, "O_CLOEXEC", 0),
+            0o600,
+        )
+    except OSError as exc:
+        if exc.errno == errno.ELOOP:
+            raise ValueError("unsafe scheduler path") from exc
+        raise
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            raise ValueError("unsafe scheduler path")
+        if hasattr(os, "fchmod") and stat.S_IMODE(st.st_mode) != 0o600:
+            os.fchmod(fd, 0o600)
+    finally:
+        os.close(fd)
+
+
 class Scheduler:
     """One durable reservation; no reclaim solely because a lease looks old."""
     def __init__(self, path, *, capacity, schema=QUEUE_SCHEMA):
@@ -78,6 +111,7 @@ class Scheduler:
 
     @contextmanager
     def _transaction(self):
+        _ensure_private_sqlite(self._path)
         with closing(sqlite3.connect(self._path,timeout=5)) as db, db:
             db.execute("PRAGMA synchronous=FULL")
             db.execute("BEGIN IMMEDIATE")
@@ -129,7 +163,10 @@ class Scheduler:
             return bool(row[0]), bool(row[1])
 
     def _read_snapshot(self):
-        return closing(sqlite3.connect(Path(self._path).resolve().as_uri() + "?mode=ro",
+        p = Path(self._path)
+        if p.is_symlink() or p.parent.is_symlink():
+            raise ValueError("unsafe scheduler path")
+        return closing(sqlite3.connect(p.resolve().as_uri() + "?mode=ro",
                                        uri=True, timeout=1))
 
     def panel_pending(self, *, now):

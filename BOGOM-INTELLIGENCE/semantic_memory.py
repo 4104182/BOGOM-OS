@@ -4,9 +4,12 @@ from __future__ import annotations
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from hashlib import sha256
+import errno
 import json
+import os
 from pathlib import Path
 import sqlite3
+import stat
 import time
 import unicodedata
 
@@ -62,6 +65,31 @@ class Episode:
         return names[-1].data['text'] if names else self.origin['title']
 
 
+def _ensure_private_file(path, message='unsafe memory path'):
+    try:
+        fd = os.open(
+            path,
+            os.O_CREAT
+            | os.O_RDWR
+            | getattr(os, 'O_NOFOLLOW', 0)
+            | getattr(os, 'O_NONBLOCK', 0)
+            | getattr(os, 'O_CLOEXEC', 0),
+            0o600,
+        )
+    except OSError as exc:
+        if exc.errno == errno.ELOOP:
+            raise ValueError(message) from exc
+        raise
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            raise ValueError(message)
+        if hasattr(os, 'fchmod') and stat.S_IMODE(st.st_mode) != 0o600:
+            os.fchmod(fd, 0o600)
+    finally:
+        os.close(fd)
+
+
 class Meanings:
     """Первичные журналы остаются у владельцев. Здесь нет допуска к действию."""
     def __init__(self, folder):
@@ -73,6 +101,7 @@ class Meanings:
             raise ValueError('unsafe memory path')
         if write:
             self.path.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
+            _ensure_private_file(self.path, 'unsafe memory path')
         with closing(sqlite3.connect(self.path, timeout=.2)) as db, db:
             db.execute('BEGIN IMMEDIATE' if write else 'BEGIN')
             if write:
