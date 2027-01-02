@@ -115,9 +115,11 @@ def mesh(parts):
     return [tuple((a-b)*scale for a,b in zip(pt,mid)) for pt in pts],faces
 
 def write_obj(parts,folder):
-    import tempfile
+    import os, tempfile
     pts,faces=mesh(parts)
     folder=Path(folder)
+    if folder.is_symlink():
+        raise ValueError('Недопустимый каталог.')
     folder.mkdir(exist_ok=True,parents=True,mode=0o700)
     tmp=None
     committed=False
