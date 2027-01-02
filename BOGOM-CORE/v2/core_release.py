@@ -39,12 +39,11 @@ def selected(root):
     path = root / "selection.json"
     if path.is_symlink():
         raise ValueError("invalid_selection")
-    if not path.exists():
+    try:
+        raw = signed_release.read_bounded(path, signed_release.LIMIT, "invalid_selection")
+    except FileNotFoundError:
         return None
-    if not path.is_file():
-        raise ValueError("invalid_selection")
-    with path.open("rb") as stream:
-        data = signed_release.decode(stream.read(signed_release.LIMIT + 1))
+    data = signed_release.decode(raw)
     if set(data) not in ({"active", "previous"}, {"active", "previous", "signed"}):
         raise ValueError("invalid_selection")
     _pin(data["active"])
@@ -99,8 +98,10 @@ def _verified_tree(slot, pin):
         if stat.S_ISDIR(mode):
             continue
         name = path.relative_to(tree).as_posix()
-        if (not stat.S_ISREG(mode) or name not in expected or path.stat().st_size > MAX_FILE
-                or hashlib.sha256(path.read_bytes()).hexdigest() != expected[name]):
+        if not stat.S_ISREG(mode) or name not in expected:
+            raise ValueError("installed_source_changed")
+        raw = signed_release.read_bounded(path, MAX_FILE, "installed_source_changed")
+        if len(raw) > MAX_FILE or hashlib.sha256(raw).hexdigest() != expected[name]:
             raise ValueError("installed_source_changed")
         found.add(name)
     if found != expected.keys() or SERVICE.as_posix() not in found:
@@ -161,8 +162,9 @@ def change(root, args, current, *, minimum=None):
     else:
         pin = _pin(args.pin)
         if args.command == "install-signed":
-            with args.ticket.open("rb") as stream:
-                ticket = signed_release.decode(stream.read(signed_release.LIMIT + 1))
+            ticket = signed_release.decode(
+                signed_release.read_bounded(args.ticket, signed_release.LIMIT, "invalid_release_ticket")
+            )
             approved = signed_release.approve(current, ticket, pin, args.trust_key, args.trust_floor)
             if minimum is not None and approved["signed"]["active"]["sequence"] < minimum:
                 raise ValueError("release_too_old")

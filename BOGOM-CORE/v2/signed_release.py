@@ -1,6 +1,9 @@
 """Проверка подписанного описания нейтрального CORE v2 до распаковки кода."""
+import errno
 import json
+import os
 import re
+import stat
 
 from stage_source import HEX
 
@@ -10,6 +13,31 @@ def _reject_json_constant(token):
 
 FORMAT = "bogom.core.signed/v1"
 LIMIT = 4096
+
+def read_bounded(path, limit=LIMIT, error="invalid_release_file"):
+    try:
+        fd = os.open(
+            path,
+            os.O_RDONLY
+            | getattr(os, "O_NOFOLLOW", 0)
+            | getattr(os, "O_NONBLOCK", 0)
+            | getattr(os, "O_CLOEXEC", 0),
+        )
+    except OSError as exc:
+        if exc.errno == errno.ELOOP:
+            raise ValueError(error) from exc
+        raise
+    try:
+        stream = os.fdopen(fd, "rb")
+    except BaseException:
+        os.close(fd)
+        raise
+    with stream:
+        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+            raise ValueError(error)
+        return stream.read(limit + 1)
+
+
 
 
 def _positive(value):
@@ -127,8 +155,7 @@ def rollback(current):
 
 def external_policy(path, current, args):
     """Доверенные настройки пусковой программы хранятся отдельно от выбора версии."""
-    with path.open("rb") as stream:
-        policy = decode(stream.read(LIMIT + 1))
+    policy = decode(read_bounded(path, LIMIT, "invalid_external_policy"))
     if (set(policy) != {"key", "minimum"} or not isinstance(policy["key"], str)
             or not HEX.fullmatch(policy["key"]) or not _positive(policy["minimum"])):
         raise ValueError("invalid_external_policy")
